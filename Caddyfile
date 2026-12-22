@@ -1,0 +1,25 @@
+{
+	admin off
+	auto_https off
+}
+
+# O Railway diz a porta na variável PORT.
+:{$PORT:8080} {
+	root * /srv
+	encode zstd gzip
+
+	# Arquivos com código no nome nunca mudam; o resto é conferido a cada visita.
+	header /codigo/* Cache-Control "public, max-age=31536000, immutable"
+	header /fonts/* Cache-Control "public, max-age=31536000, immutable"
+	header /img/* Cache-Control "public, max-age=86400"
+	header /seq/* Cache-Control "public, max-age=86400"
+	header X-Content-Type-Options nosniff
+	header Referrer-Policy strict-origin-when-cross-origin
+
+	try_files {path} {path}.html
+	file_server
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+}
