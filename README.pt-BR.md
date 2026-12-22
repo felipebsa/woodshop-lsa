@@ -1,0 +1,34 @@
+# Marcenaria LSA
+
+[English](README.md)
+
+Site e demonstração de sistema de gestão para a LSA, marcenaria de móveis sob medida. O orçamento pedido no site abre o WhatsApp com o texto pronto e também aparece no sistema.
+
+Feito com Astro, Tailwind CSS, GSAP e Lenis.
+
+## Rodar no computador
+
+Precisa do Node.js 22 ou mais novo.
+
+```bash
+npm install      # só na primeira vez
+npm run dev      # abre em http://localhost:4321
+npm run build    # gera o site em dist/
+```
+
+## Páginas
+
+| Página | Conteúdo |
+|--------|----------|
+| `index` | Site: cozinhas, outros ambientes, como funciona e pedido de orçamento |
+| `sistema` | Entregas, quadro de produção, calculadora de orçamento e materiais |
+
+## Sobre o sistema
+
+É uma demonstração. Clientes e valores são inventados, tudo fica guardado no navegador e não há login. Para uso de verdade faltam backend, banco de dados e senha.
+
+As fotos são do Instagram da marcenaria.
+
+## Publicar no Railway
+
+New Project, depois Deploy from GitHub repo, e escolha este repositório. O Railway acha o `Dockerfile`. Depois clique em Generate Domain em Settings, Networking.

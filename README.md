@@ -1,0 +1,34 @@
+# Woodshop LSA
+
+[Português](README.pt-BR.md)
+
+Website and management system demo for LSA, a custom furniture shop. A quote requested on the site opens WhatsApp with the message ready, and also shows up in the system.
+
+Built with Astro, Tailwind CSS, GSAP and Lenis.
+
+## Run it on your computer
+
+You need Node.js 22 or newer.
+
+```bash
+npm install      # first time only
+npm run dev      # opens http://localhost:4321
+npm run build    # builds the site into dist/
+```
+
+## Pages
+
+| Page | Content |
+|------|---------|
+| `index` | Website: kitchens, other rooms, how it works and quote form |
+| `sistema` | Deliveries, production board, quote calculator and materials |
+
+## About the system
+
+It is a demo. Customers and values are made up, everything is stored in the browser and there is no login. Real use needs a backend, a database and passwords.
+
+The photos come from the shop's Instagram.
+
+## Publishing on Railway
+
+New Project, then Deploy from GitHub repo, and pick this repository. Railway finds the `Dockerfile`. Then click Generate Domain under Settings, Networking.
