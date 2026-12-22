@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-marca: 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif;
+  --font-texto: 'Host Grotesk', system-ui, sans-serif;
+  --font-lsa: 'Funnel Display', system-ui, sans-serif;
+  --font-lsa-texto: 'Funnel Sans', system-ui, sans-serif;
+
+  /* Paleta do Felipe */
+  --color-noite: #14180c;
+  --color-mata: #232a14;
+  --color-oliva: #4f5b2a;
+  --color-salvia: #b9c78a;
+  --color-creme: #f2eee3;
+  --color-ambar: #e8c16e;
+  --color-pessego: #e89a72;
+
+  /* LSA: azul e laranja do logo */
+  --color-anil: #1d2b63;
+  --color-anil-escuro: #101838;
+  --color-laranja: #f0812a;
+  --color-gelo: #eff1f7;
+
+  --ease-porta: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { overflow-x: clip; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button, [role='button'], summary, select { cursor: pointer; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  a { text-underline-offset: 0.22em; text-decoration-thickness: 0.08em; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+/* Largura de cada ripa na troca de fotos da LSA */
+@property --r { syntax: '<percentage>'; inherits: false; initial-value: 10%; }
