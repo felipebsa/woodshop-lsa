@@ -7,24 +7,37 @@ const itens = [
   ['materiais', 'Materiais', 'M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5'],
 ];
 ---
-<Base titulo="LSA: sistema da marcenaria" cor="#101838" classe="bg-white font-lsa-texto text-anil-escuro text-base" oculta
+<Base titulo="LSA: sistema da marcenaria" cor="#101838" classe="font-lsa-texto text-base" oculta
   descricao="Sistema de gestão para marcenaria: entregas, produção, orçamento e estoque."
   busca="Sistema de gestão para uma marcenaria. Mostra entregas da semana, quadro de produção por etapa, calculadora de orçamento com material, horas e margem, e controle de estoque. Todos os dados são exemplos.">
+  <script is:inline slot="head">
+    // Antes de pintar a tela, para não piscar claro: vale a escolha salva; sem ela, a do aparelho.
+    { let tema; try { tema = localStorage.getItem('lsa-tema'); } catch {} document.documentElement.dataset.tema = tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'); }
+  </script>
   <div class="app">
     <header>
-      <a href="index.html" class="marca"><img src="img/lsa-logo.svg" width="146" height="52" alt="LSA" /><span>Ver o site</span></a>
+      <a href="index.html" class="marca" aria-label="LSA, voltar para o site"><img src="img/lsa-logo.svg" width="146" height="52" alt="LSA" /><span>Ver o site</span></a>
       <nav aria-label="Telas">
         {itens.map(([id, nome, d]) => <a href={`#${id}`} data-vista={id}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>{nome}</a>)}
       </nav>
-      <div class="base"><p>Clientes e valores de exemplo</p><button id="zerar">Restaurar</button></div>
+      <div class="base">
+        <p>Clientes e valores de exemplo</p>
+        <button id="tema" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="lua" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" /><path class="sol" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19" /></svg><span></span></button>
+        <button id="zerar" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5M4 4v4.5h4.5" /></svg><span>Restaurar</span></button>
+        <button id="sair" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" /></svg><span>Sair</span></button>
+      </div>
     </header>
     <main id="tela" tabindex="-1"></main>
     <aside id="lado" aria-label="Detalhe do pedido" inert></aside>
   </div>
+  <dialog id="confirma" aria-labelledby="confirma-t"><form method="dialog"><h2 id="confirma-t"></h2><p></p><div><button class="bt sec" value="nao">Cancelar</button><button class="bt" value="sim"></button></div></form></dialog>
   <p id="aviso" role="status"></p>
 </Base>
 <style is:global>
-  .app { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); min-height: 100svh; --linha: #d9dde8; --fraco: #545c78; }
+  :root { color-scheme: light; --fundo: #fff; --texto: #101838; --painel: #eff1f7; --ficha: #fff; --linha: #d9dde8; --fraco: #545c78; --suave: #e7eaf4; --suave2: #d5daea; --forte: #1d2b63; --acao: #1d2b63; --acao2: #2b3d80; --na-acao: #fff; --campo: #a3abc4; --alvo: #d3dbf3; --ruim: #a62315; --alerta: #fbe3b3; --alerta-linha: #dcbf83; --no-alerta: #5c3b00; }
+  :root[data-tema='escuro'] { color-scheme: dark; --fundo: #0d1328; --texto: #e8ebf6; --painel: #141c37; --ficha: #1d2747; --linha: #2b3660; --fraco: #a5afcc; --suave: #26315a; --suave2: #323f70; --forte: #c9d4f7; --acao: #f0812a; --acao2: #ff9a4d; --na-acao: #101838; --campo: #56628f; --alvo: #2a3767; --ruim: #ff9c8d; --alerta: #3d3117; --alerta-linha: #66532a; --no-alerta: #f7d998; }
+  body { background: var(--fundo); color: var(--texto); }
+  .app { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); min-height: 100svh; }
   .app > header { background: var(--color-anil); color: var(--color-gelo); padding: 1.5rem 1rem; display: flex; flex-direction: column; gap: 2rem; position: sticky; top: 0; height: 100svh; }
   .marca { font: 600 1.9rem/1 var(--font-lsa); padding-inline: 0.75rem; letter-spacing: -0.02em; }
   .marca span { display: block; font: 400 0.9rem/1 var(--font-lsa-texto); margin-top: 0.6rem; color: #c3cbe6; text-decoration: underline; letter-spacing: 0; }
@@ -32,54 +45,57 @@ const itens = [
   .app nav { display: grid; gap: 0.25rem; }
   .app nav a { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.75rem; border-radius: 6px; font-weight: 500; }
   .app nav a:hover { background: #2b3d80; }
-  .app nav a[aria-current] { background: var(--color-gelo); color: var(--color-anil); }
+  .app nav a[aria-current] { background: var(--color-gelo); color: var(--color-anil); } [data-tema='escuro'] .app > header { background: #141c37; border-right: 1px solid var(--linha); } [data-tema='escuro'] .sol, :root:not([data-tema='escuro']) .lua { display: inline; } .sol, .lua { display: none; }
   .app svg { width: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-  .base { margin-top: auto; padding-inline: 0.75rem; display: grid; justify-items: start; gap: 0.2rem; color: #c3cbe6; font-size: 0.95rem; } .base button, .base a { padding: 0.35rem 0; text-decoration: underline; }
+  .base { margin-top: auto; padding-inline: 0.75rem; display: grid; justify-items: start; gap: 0.2rem; color: #c3cbe6; font-size: 0.95rem; } .base p { margin-bottom: 0.5rem; } .base button { display: flex; align-items: center; gap: 0.7rem; min-height: 2.6rem; border-radius: 6px; } .base button:hover { color: #fff; }
   #tela { padding: 2.25rem clamp(1rem, 3vw, 2.75rem) 5rem; outline: none; }
   #tela h1 { font: 500 clamp(1.7rem, 3vw, 2.5rem)/1.1 var(--font-lsa); letter-spacing: -0.02em; margin-bottom: 1.75rem; max-width: 26ch; }
   #tela h2, #lado h3 { font: 600 1.1rem/1.3 var(--font-lsa); margin: 2rem 0 0.5rem; display: flex; justify-content: space-between; }
   .duas { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 0 3.5rem; align-items: start; }
   .duas > section h2, .duas > div > section:first-child h2 { margin-top: 0 !important; }
   .linha { display: flex; align-items: center; gap: 1rem; width: 100%; text-align: left; padding: 0.85rem 0.5rem; margin-inline: -0.5rem; width: calc(100% + 1rem); border-top: 1px solid var(--linha); }
-  button.linha:hover { background: var(--color-gelo); }
+  button.linha:hover { background: var(--painel); }
   .linha b, .ficha b, td b { display: block; font-weight: 600; }
   .linha b + span, .linha span span:not(.barra) { color: var(--fraco); font-size: 0.95rem; display: block; }
   .linha > div { flex: 1; } .linha > div span { display: block; color: var(--fraco); font-size: 0.95rem; }
   .cresce { flex: 1; min-width: 0; } .dia { width: 3.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .num { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
-  .barra { display: block; height: 6px; background: var(--linha); margin-top: 0.5rem; border-radius: 3px; overflow: hidden; } .barra i { display: block; height: 100%; background: var(--color-anil); }
-  .selo { font-size: 0.9rem; font-weight: 600; white-space: nowrap; padding: 0.15rem 0.55rem; border-radius: 99px; background: #e7eaf4; color: var(--color-anil); }
-  .selo.perto { background: #fbe3b3; color: #5c3b00; } .selo.ruim { background: #a62315; color: #fff; }
-  .novos { background: #fbe3b3; padding: 0.4rem 1.25rem 0.6rem; margin-bottom: 2.25rem; border-radius: 8px; } .novos h2 { margin-top: 0.8rem !important; } .novos .linha { border-color: #dcbf83; } .novos .linha span { color: #5c3b00 !important; }
-  .bt { background: var(--color-anil); color: #fff; padding: 0.7rem 1.1rem; border-radius: 6px; font-weight: 600; transition: background-color 0.15s; } .bt:hover { background: #2b3d80; } .bt:active { translate: 0 1px; }
-  .bt.sec { background: #e7eaf4; color: var(--color-anil); } .bt.sec:hover { background: #d5daea; } .bt.claro { background: var(--color-gelo); color: var(--color-anil); width: 100%; margin-top: 1.5rem; } .bt.claro:hover { background: #fff; }
+  .barra { display: block; height: 6px; background: var(--linha); margin-top: 0.5rem; border-radius: 3px; overflow: hidden; } .barra i { display: block; height: 100%; background: var(--acao); }
+  .selo { font-size: 0.9rem; font-weight: 600; white-space: nowrap; padding: 0.15rem 0.55rem; border-radius: 99px; background: var(--suave); color: var(--forte); }
+  .selo.perto { background: var(--alerta); color: var(--no-alerta); } .selo.ruim { background: #a62315; color: #fff; }
+  .novos { background: var(--alerta); padding: 0.4rem 1.25rem 0.6rem; margin-bottom: 2.25rem; border-radius: 8px; } .novos h2 { margin-top: 0.8rem !important; } .novos .linha { border-color: var(--alerta-linha); } 
+  .novos .linha span { color: var(--no-alerta) !important; }
+  .bt { background: var(--acao); color: var(--na-acao); padding: 0.7rem 1.1rem; border-radius: 6px; font-weight: 600; transition: background-color 0.15s; } .bt:hover { background: var(--acao2); } .bt:active { translate: 0 1px; }
+  .bt.sec { background: var(--suave); color: var(--forte); } .bt.sec:hover { background: var(--suave2); } .bt.claro { background: var(--color-gelo); color: var(--color-anil); width: 100%; margin-top: 1.5rem; } .bt.claro:hover { background: #fff; }
   .vazio, .dica { color: var(--fraco); } .dica { margin-top: -1.1rem; margin-bottom: 1.5rem; }
-  .quadro { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(12.5rem, 1fr); gap: 0.75rem; overflow-x: auto; padding-bottom: 1rem; scrollbar-color: #a3abc4 transparent; }
-  .quadro section { background: var(--color-gelo); border-radius: 8px; padding: 0.75rem; min-height: 24rem; transition: background-color 0.15s; } .quadro section.alvo { background: #d3dbf3; }
+  .quadro { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(12.5rem, 1fr); gap: 0.75rem; overflow-x: auto; padding-bottom: 1rem; scrollbar-color: var(--campo) transparent; }
+  .quadro section { background: var(--painel); border-radius: 8px; padding: 0.75rem; min-height: 24rem; transition: background-color 0.15s; } .quadro section.alvo { background: var(--alvo); }
   .quadro h2 { margin: 0.1rem 0.25rem 0.75rem !important; font-size: 1rem !important; } .quadro small { font-weight: 500; color: var(--fraco); font-size: 1rem; }
-  .ficha { display: block; width: 100%; text-align: left; background: #fff; border-radius: 6px; padding: 0.8rem; margin-bottom: 0.6rem; box-shadow: 0 1px 3px rgb(16 24 56 / 0.14); cursor: grab; } .ficha:hover { box-shadow: 0 4px 12px rgb(16 24 56 / 0.18); }
-  .ficha > span { color: var(--fraco); font-size: 0.95rem; } .ficha .pe { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: space-between; align-items: center; margin-top: 0.7rem; color: var(--color-anil-escuro); }
-  #lado { position: fixed; inset: 0 0 0 auto; width: min(25rem, 100vw); background: #fff; padding: 1.5rem; overflow-y: auto; translate: 105% 0; visibility: hidden; transition: translate 0.4s var(--ease-porta), visibility 0.4s; box-shadow: -12px 0 40px rgb(16 24 56 / 0.2); z-index: 20; }
+  .ficha { display: block; width: 100%; text-align: left; background: var(--ficha); border-radius: 6px; padding: 0.8rem; margin-bottom: 0.6rem; box-shadow: 0 1px 3px rgb(16 24 56 / 0.14); cursor: grab; } .ficha:hover { box-shadow: 0 4px 12px rgb(16 24 56 / 0.18); }
+  .ficha > span { color: var(--fraco); font-size: 0.95rem; } .ficha .pe { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: space-between; align-items: center; margin-top: 0.7rem; color: var(--texto); }
+  #lado { position: fixed; inset: 0 0 0 auto; width: min(25rem, 100vw); background: var(--fundo); padding: 1.5rem; overflow-y: auto; translate: 105% 0; visibility: hidden; transition: translate 0.4s var(--ease-porta), visibility 0.4s; box-shadow: -12px 0 40px rgb(16 24 56 / 0.2); z-index: 20; }
   #lado.on { translate: 0 0; visibility: visible; }
   .topo { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; } .topo h2 { font: 600 1.5rem/1.15 var(--font-lsa); } .topo p { color: var(--fraco); margin-top: 0.3rem; }
-  .tira { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 6px; flex: none; } .tira:hover { background: var(--color-gelo); }
+  .tira { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 6px; flex: none; } .tira:hover { background: var(--painel); }
   .etapa, .campos label { font-weight: 600; display: block; } #lado .bt { width: 100%; margin-top: 0.75rem; } .ent { margin-top: 1.25rem; }
-  .app input:not([type='range'], [type='checkbox']), .app select { display: block; width: 100%; font: inherit; font-weight: 400; padding: 0.65rem 0.75rem; border: 1.5px solid #a3abc4; border-radius: 6px; margin-top: 0.35rem; background-color: #fff; } .app input::placeholder { color: #626b87; }
-  .tarefa { display: flex; gap: 0.7rem; align-items: center; padding: 0.5rem 0; } .tarefa input { width: 1.25rem; height: 1.25rem; accent-color: var(--color-anil); } .tarefa :checked + span { text-decoration: line-through; color: var(--fraco); }
+  .app input:not([type='range'], [type='checkbox']), .app select { display: block; width: 100%; font: inherit; font-weight: 400; padding: 0.65rem 0.75rem; border: 1.5px solid var(--campo); border-radius: 6px; margin-top: 0.35rem; background-color: var(--ficha); color: var(--texto); } .app input::placeholder { color: var(--fraco); }
+  .tarefa { display: flex; gap: 0.7rem; align-items: center; padding: 0.5rem 0; } .tarefa input { width: 1.25rem; height: 1.25rem; accent-color: var(--acao); } .tarefa :checked + span { text-decoration: line-through; color: var(--fraco); }
   .app dl div { display: flex; justify-content: space-between; padding: 0.5rem 0; border-top: 1px solid var(--linha); } .app dd { font-weight: 600; font-variant-numeric: tabular-nums; } .app .fim { font-size: 1.15rem; border-top-width: 2px; border-color: currentColor; }
   .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; } .campos label:last-child { max-width: 12rem; }
   .mat { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 2.75rem; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; } .mat > * { margin-top: 0 !important; }
-  .faixa { display: flex; justify-content: space-between; margin-top: 1rem; font-weight: 600; } .orc [type='range'] { width: 100%; height: 1.75rem; accent-color: var(--color-anil); }
+  .faixa { display: flex; justify-content: space-between; margin-top: 1rem; font-weight: 600; } .orc [type='range'] { width: 100%; height: 1.75rem; accent-color: var(--acao); }
   .total { background: var(--color-anil); color: var(--color-gelo); padding: 1.75rem; border-radius: 10px; position: sticky; top: 1.5rem; } .preco { font: 500 clamp(2.4rem, 4vw, 3.4rem)/1.1 var(--font-lsa); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
   .fatias { display: flex; height: 14px; margin: 1.25rem 0; border-radius: 3px; overflow: hidden; gap: 2px; } .fatias i { transition: width 0.3s var(--ease-porta); } .f1 { background: #f0812a; } .f2 { background: #8fa3e0; } .f3 { background: #fff; }
   .total dl div { border-color: #ffffff33; } .total dt i { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 2px; margin-right: 0.6rem; } .total .erro { background: #fbe3b3; color: #5c3b00; padding: 0.5rem 0.75rem; border-radius: 6px; margin-top: 1rem; }
-  .rolagem { overflow-x: auto; } .app table { width: 100%; border-collapse: collapse; } .app th { text-align: left; font-weight: 600; padding: 0.6rem 0.75rem 0.6rem 0; color: var(--fraco); } .app td { padding: 0.65rem 0.75rem 0.65rem 0; border-top: 1px solid var(--linha); } .app td.num, .app th.num { text-align: right; padding-right: 2rem; } .baixo td span:not(.passo) { color: #a62315; font-size: 0.95rem; }
-  .passo { display: inline-flex; align-items: center; gap: 0.35rem; } .passo button { width: 2.5rem; height: 2.5rem; border-radius: 6px; background: #e7eaf4; font-size: 1.2rem; } .passo button:hover { background: #d5daea; } .passo output { min-width: 2.2rem; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; } .passo em { font-style: normal; color: var(--fraco); }
+  .rolagem { overflow-x: auto; } .app table { width: 100%; border-collapse: collapse; } .app th { text-align: left; font-weight: 600; padding: 0.6rem 0.75rem 0.6rem 0; color: var(--fraco); } .app td { padding: 0.65rem 0.75rem 0.65rem 0; border-top: 1px solid var(--linha); } .app td.num, .app th.num { text-align: right; padding-right: 2rem; } .baixo td span:not(.passo) { color: var(--ruim); font-size: 0.95rem; }
+  .passo { display: inline-flex; align-items: center; gap: 0.35rem; } .passo button { width: 2.5rem; height: 2.5rem; border-radius: 6px; background: var(--suave); font-size: 1.2rem; } .passo button:hover { background: var(--suave2); } .passo output { min-width: 2.2rem; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; } .passo em { font-style: normal; color: var(--fraco); }
   #aviso { position: fixed; bottom: 1.5rem; left: 50%; translate: -50% 200%; background: var(--color-anil-escuro); color: #fff; padding: 0.8rem 1.25rem; border-radius: 8px; transition: translate 0.4s var(--ease-porta); z-index: 30; white-space: nowrap; max-width: calc(100vw - 2rem); overflow: hidden; text-overflow: ellipsis; } #aviso.on { translate: -50% 0; }
+  #confirma { margin: auto; width: min(26rem, calc(100vw - 2rem)); padding: 1.6rem; border: 1px solid var(--linha); border-radius: 12px; background: var(--fundo); color: var(--texto); box-shadow: 0 24px 70px rgb(5 8 20 / 0.4); } #confirma::backdrop { background: rgb(8 12 28 / 0.55); }
+  #confirma h2 { font: 600 1.35rem/1.2 var(--font-lsa); } #confirma p { margin-top: 0.6rem; color: var(--fraco); } #confirma div { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.5rem; }
   @media (max-width: 860px) {
-    .app { display: block; } .app > header { position: static; height: auto; flex-direction: row; justify-content: space-between; align-items: center; padding: 0.9rem 1rem; } .marca { padding: 0; } .marca img { width: 5.6rem; padding: 0.35rem 0.5rem; } .marca span { display: none; } .base { margin: 0; padding: 0; grid-auto-flow: column; gap: 1rem; } .base p { display: none; }
-    .app nav { position: fixed; inset: auto 0 0; background: var(--color-anil); grid-template-columns: repeat(4, 1fr); padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom)); z-index: 10; } .app nav a { flex-direction: column; gap: 0.2rem; font-size: 0.85rem; padding: 0.45rem 0; }
-    #tela { padding: 1.5rem 1rem 7rem; } .duas { grid-template-columns: minmax(0, 1fr); gap: 2rem; } .quadro { grid-auto-columns: 72vw; scroll-snap-type: x mandatory; margin-inline: -1rem; padding-inline: 1rem; scroll-padding: 1rem; } .quadro section { scroll-snap-align: start; } .total { position: static; } #aviso { bottom: 5.5rem; } #aviso:not(.on) { visibility: hidden; } .opc, .passo em { display: none; } .app td.num, .app th.num { padding-right: 1rem; } #lado { z-index: 25; }
+    .app { display: block; } .app > header { position: static; height: auto; flex-direction: row; justify-content: space-between; align-items: center; padding: 0.9rem 1rem; } .marca { padding: 0; } .marca img { width: 5.6rem; padding: 0.35rem 0.5rem; } .marca span { display: none; } .base { margin: 0; padding: 0; grid-auto-flow: column; gap: 0.25rem; } .base button { min-width: 2.75rem; min-height: 2.75rem; justify-content: center; } .base button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .base p { display: none; }
+    .app nav { position: fixed; inset: auto 0 0; background: var(--color-anil); border-top: 1px solid transparent; grid-template-columns: repeat(4, 1fr); padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom)); z-index: 10; } .app nav a { flex-direction: column; gap: 0.2rem; font-size: 0.85rem; padding: 0.45rem 0; }
+    #tela { padding: 1.5rem 1rem 7rem; } .duas { grid-template-columns: minmax(0, 1fr); gap: 2rem; } .quadro { grid-auto-columns: 72vw; scroll-snap-type: x mandatory; margin-inline: -1rem; padding-inline: 1rem; scroll-padding: 1rem; } .quadro section { scroll-snap-align: start; } .total { position: static; } #aviso { bottom: 5.5rem; } #aviso:not(.on) { visibility: hidden; } .opc, .passo em { display: none; } .app td.num, .app th.num { padding-right: 1rem; } #lado { z-index: 25; } [data-tema='escuro'] .app nav { background: #141c37; border-color: var(--linha); } [data-tema='escuro'] .app > header { border-right: 0; border-bottom: 1px solid var(--linha); }
   }
   @media (max-width: 480px) { .campos { grid-template-columns: 1fr; } .novos .linha { flex-wrap: wrap; } }
 </style>

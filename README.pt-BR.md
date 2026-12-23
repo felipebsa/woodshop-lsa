@@ -4,7 +4,7 @@
 
 Site e demonstração de sistema de gestão para a LSA, marcenaria de móveis sob medida. O orçamento pedido no site abre o WhatsApp com o texto pronto e também aparece no sistema.
 
-Feito com Astro, Tailwind CSS e Three.js.
+Feito com Astro e Tailwind CSS. A animação da chapa foi renderizada no Blender e é tocada quadro a quadro pela rolagem.
 
 ## Rodar no computador
 
@@ -20,7 +20,7 @@ npm run build    # gera o site em dist/
 
 | Página | Conteúdo |
 |--------|----------|
-| `index` | Site: a chapa vira armário em 3D durante a rolagem, serviços, fotos e pedido de orçamento |
+| `index` | Site: a chapa desce, passa por corte, borda e entrega e abre uma cozinha pronta, avaliações, serviços, fotos e pedido de orçamento |
 | `sistema` | Entregas, quadro de produção, calculadora de orçamento e materiais |
 
 ## Sobre o sistema

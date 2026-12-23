@@ -3,29 +3,45 @@ import Base from '../layouts/Base.astro';
 // WhatsApp e Instagram públicos da LSA
 const whats = `https://wa.me/5511999202639?text=${encodeURIComponent('Olá! Vi o site da LSA e queria um orçamento.')}`;
 const insta = 'https://www.instagram.com/marcenarialsa/';
+// Recomendações reais, com o texto como foi escrito. Sem o nome de quem escreveu.
+const avaliacoes = [
+  'Os meus móveis ficaram do jeito que eu sempre sonhei! Com uma qualidade muuuito boa, acabamento, organização e dentro do prazo! Os meninos são muito detalhistas e deixam tudo limpo no final! Recomendo demais!',
+  'Fiz uns móveis com eles, atendimento nota 10 , preço muito bom e terminam antes do prazo e de ótima qualidade. não só recomendo como voltarei a fazer móveis de novo',
+  'Excelente trabalho desses profissionais. acabamento perfeito, execução melhor ainda. Super educados e gentis, Lucas, Luan e Sabrina. Atenderam perfeitamente nosso pedido, com sugestões para melhorar o lay out e posicionamento dos móveis. Recomendo a todos. Agora vou fazer minha cozinha com eles sem dúvida. Parabéns !!!',
+  'Ótimos profissionais, trabalho de primeira linha super indico! Meu quarto ficou maravilhoso!!!!',
+  'Produto de ótima qualidade. Excelentes profissionais. E pontualidade na entrega. Recomendo.',
+];
 const tipos = ['Cozinha', 'Quarto', 'Closet', 'Sala', 'Escritório', 'Banheiro'];
 ---
 <Base titulo="LSA móveis sob medida" cor="#0d1430"
   descricao="LSA móveis sob medida em Jundiaí e região: corte, fita de borda, entrega e montagem. Peça um orçamento.">
 <main id="topo">
 <div id="palco"><div id="fixo">
- <canvas id="tela" role="img" aria-label="Animação em 3D: uma chapa de MDF é cortada, recebe fita nas bordas, vai na caminhonete e vira um armário montado"></canvas>
- <div id="branco"></div>
- <div class="ato on"><h1>Da chapa ao armário montado</h1><p>Móveis sob medida em Jundiaí e região, feitos com capricho em cada etapa.</p></div>
- <div class="ato"><h2>Corte</h2><p>Cada peça sai da chapa na medida do seu projeto. Já tem o plano pronto? Fazemos só o corte.</p></div>
- <div class="ato"><h2>Fita de borda</h2><p>A fita fecha a borda e protege o MDF. Também fitamos peças de outras marcenarias.</p></div>
- <div class="ato"><h2>Entrega</h2><p>As peças viajam juntas, prontas para montar.</p></div>
- <div class="ato"><h2>Montagem</h2><p>É aqui que o capricho aparece: tudo no nível, porta alinhada e frestas iguais dos dois lados.</p></div>
- <div class="ato"><h2>Uma chapa virou este armário</h2><a class="bt" href="#orcamento">Pedir o meu</a></div>
- <ol id="passos"></ol>
- <header><a href="#topo" aria-label="LSA, início"><img src="img/lsa-logo.svg" width="425" height="150" alt="LSA"></a><a class="bt" href="#orcamento">Pedir orçamento</a></header>
-</div></div>
-<section class="dono"><h2>O dono é detalhista. Dá para ver no móvel.</h2><p>A LSA é uma equipe pequena, de Jundiaí. O dono participa do trabalho e cuida de cada detalhe até ficar perfeito.</p></section>
+      <canvas id="tela" role="img" aria-label="Animação: uma chapa de MDF desce, passa pelo corte, pela fita de borda e pela caminhonete, e no fim é a porta que abre para uma cozinha pronta"></canvas>
+      <img id="foto" src="img/lsa-verde.webp" alt="" fetchpriority="low" />
+      <div class="ato abre on"><h1>A perfeição começa na chapa</h1><p>Móveis sob medida em Jundiaí e região.</p></div>
+      <div class="ato"><h2>Corte na medida exata</h2><p>Antes de a máquina ligar, o plano de corte já definiu cada peça. O que está no projeto é o que sai da máquina.</p><p class="menor">Também fazemos só o corte.</p></div>
+      <div class="ato"><h2>Borda fechada por igual</h2><p>A coladeira aplica a fita e protege o MDF. É o detalhe que a mão sente primeiro.</p><p class="menor">Também fitamos peças de outras marcenarias.</p></div>
+      <div class="ato"><h2>Da oficina até a sua casa</h2><p>As peças seguem na caminhonete da LSA e a equipe monta tudo no lugar.</p></div>
+      <div class="ato final"><h2>E o capricho aparece aqui</h2><p>Cozinha feita pela LSA.</p><a class="bt" href="#orcamento">Pedir o meu orçamento</a></div>
+      <div class="avaliacoes" role="group" aria-label="Avaliações de clientes">
+        {avaliacoes.map((texto) => (
+          <figure class="avaliacao">
+            <svg class="coracao" viewBox="0 0 100 112" aria-hidden="true"><path d="M50 110C44 92 6 60 3 30 1 8 24 -4 39 10c6 6 9 14 11 22 3-9 8-18 16-23 17-10 35 4 31 26-6 32-41 57-47 75Z" /></svg>
+            <figcaption>recomenda <b>LSA móveis sob medida</b></figcaption>
+            <blockquote>{texto.split(' ').map((w, i) => <span style={`--i:${i}`}>{w}{' '}</span>)}</blockquote>
+          </figure>
+        ))}
+      </div>
+      <ol id="passos"></ol>
+      <header><a href="#topo" aria-label="LSA, início"><img src="img/lsa-logo.svg" width="425" height="150" alt="LSA"></a><a class="bt" href="#orcamento">Pedir orçamento</a></header>
+    </div></div>
+    <section class="dono"><h2>O dono é detalhista. Dá para ver no móvel.</h2><p>A LSA é uma equipe pequena, de Jundiaí. O dono participa do trabalho e cuida de cada detalhe até ficar perfeito.</p></section>
 <section class="faz"><h2>O serviço inteiro ou só uma parte</h2><dl>
  <div><dt>Móvel completo</dt><dd>Do projeto à montagem: cozinha, quarto, closet, sala e escritório.</dd></div>
  <div><dt>Só o corte</dt><dd>Para marcenarias e montadores que já têm o plano de corte.</dd></div>
  <div><dt>Só a fita</dt><dd>Fitagem de borda nas peças que você já cortou.</dd></div></dl></section>
-<section class="fotos"><img src="img/lsa-verde-800.webp" alt="Cozinha verde-oliva feita pela LSA" loading="lazy"><img src="img/lsa-varanda-800.webp" alt="Cozinha aberta com ilha ripada" loading="lazy"><img src="img/lsa-quarto-800.webp" alt="Quarto com cabeceira de madeira" loading="lazy"><img src="img/lsa-closet-800.webp" alt="Closet branco com gavetas" loading="lazy"></section>
+<section class="fotos"><img src="img/lsa-balcao-800.webp" alt="Balcão ripado de uma cozinha verde-oliva" loading="lazy"><img src="img/lsa-varanda-800.webp" alt="Cozinha aberta com ilha ripada" loading="lazy"><img src="img/lsa-quarto-800.webp" alt="Quarto com cabeceira de madeira" loading="lazy"><img src="img/lsa-closet-800.webp" alt="Closet branco com gavetas" loading="lazy"></section>
 <section class="fim" id="orcamento">
       <div><h2>Conte o que você precisa</h2><p>Com ambiente e medida aproximada já dá para começar. Se preferir, chame no WhatsApp: <a href={whats} target="_blank" rel="noopener">(11) 99920-2639</a>.</p></div>
       <div class="ficha-orc">
@@ -57,9 +73,9 @@ const tipos = ['Cozinha', 'Quarto', 'Closet', 'Sala', 'Escritório', 'Banheiro']
 </Base>
 
 <style is:global>
-:root{color-scheme:light;--noite:#0d1430;--anil:#1d2b63;--laranja:#f5842b;--papel:#ece7de;--tinta:#101838;--m:clamp(1.1rem,4vw,4rem)}
+:root{color-scheme:light;--noite:#0d1430;--anil:#1d2b63;--laranja:#f5842b;--papel:#f4f3ef;--tinta:#101838;--m:clamp(1.1rem,4vw,4rem)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--noite);color:#fff;font:17px/1.5 "Funnel Sans",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:#fafaf8;color:var(--tinta);font:17px/1.5 "Funnel Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Funnel Display",system-ui,sans-serif;font-weight:500;letter-spacing:-.035em;line-height:.98;margin:0;text-wrap:balance}
 p{margin:0}a{color:inherit}
 .bt{display:inline-block;background:var(--laranja);color:var(--tinta);font-weight:650;text-decoration:none;padding:.95rem 1.6rem;border-radius:99px;transition:background-color .2s,transform .2s}
@@ -67,22 +83,31 @@ p{margin:0}a{color:inherit}
 :focus-visible{outline:3px solid var(--laranja);outline-offset:3px}
 header{position:absolute;z-index:5;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:1rem var(--m)}
 header img{height:46px;width:auto;display:block}header .bt{padding:.65rem 1.2rem}
-#palco{height:900vh;position:relative}
-#fixo{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
-#tela{position:absolute;inset:0;width:100%;height:100%;display:block}
-.ato{position:absolute;left:var(--m);bottom:clamp(3rem,13vh,8rem);width:min(30rem,40vw);opacity:0;visibility:hidden;transform:translateY(22px);transition:opacity .35s,transform .6s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
-.ato.on{opacity:1;visibility:visible;transform:none;transition-delay:.22s,.22s,0s}
-.ato h1{font-size:clamp(2.9rem,6.4vw,6.6rem)}.ato h2{font-size:clamp(2.7rem,5.4vw,5.4rem)}
-.ato p{margin-top:1.2rem;font-size:1.2rem;line-height:1.42;max-width:28ch}.ato .bt{margin-top:1.6rem}
-.claro .ato{color:var(--tinta)}
-#passos{position:absolute;right:var(--m);bottom:1.6rem;display:flex;gap:1.3rem;margin:0;padding:0;list-style:none}
+#palco{height:1150vh;position:relative}
+#fixo{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#fafaf8;color:var(--tinta)}
+#tela{position:absolute;inset:0;width:100%;height:100%;display:block}#foto{display:none}
+.ato,.avaliacoes,#passos,header{z-index:2}
+.ato{position:absolute;left:var(--m);top:50%;width:min(50rem,46vw);visibility:hidden;transition:visibility 0s .5s;translate:0 -50%}
+.ato>*{opacity:0;transform:translateY(-34px);transition:opacity .4s,transform .5s cubic-bezier(.4,0,1,1)}
+.ato.on{visibility:visible;transition-delay:.3s}
+.ato.on>*{opacity:1;transform:none;transition:opacity .9s,transform 1.2s cubic-bezier(.16,1,.3,1);transition-delay:.35s}.ato.on>:nth-child(2){transition-delay:.5s}.ato.on>:nth-child(3){transition-delay:.62s}
+.ato h1{font-size:clamp(3.2rem,7.6vw,8.6rem);line-height:.92}.ato h2{font-size:clamp(3rem,6.6vw,7.4rem);line-height:.94}
+.ato p{margin-top:1.7rem;font-size:clamp(1.15rem,1.65vw,1.65rem);line-height:1.4;max-width:29ch;color:#474e69}.ato .menor{margin-top:.9rem;font-size:1.1rem;color:#a34a08}.ato .bt{margin-top:1.8rem}
+.ato.final{width:min(34rem,34vw)}.ato.final h2{font-size:clamp(2.6rem,5vw,5.6rem)}
+#passos{position:absolute;left:var(--m);bottom:1.6rem;display:flex;gap:1.5rem;margin:0;padding:0;list-style:none}
 #passos button{all:unset;cursor:pointer;display:block;padding:.6rem 0;font-size:.95rem;border-bottom:2px solid transparent;transition:border-color .25s}
-#passos button:hover{border-color:currentColor}#passos button[aria-current]{border-color:var(--laranja)}
-#passos button:focus-visible{outline:3px solid var(--laranja)}.claro #passos{color:var(--tinta)}
-#fixo::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#0a1029d9,transparent 16%),radial-gradient(75% 95% at 0 100%,#0a1029f2,#0a1029c4 38%,transparent 72%);transition:opacity .3s}#fixo.claro::after{opacity:0}
-.ato,#passos,header{z-index:2}
-#passos{color:#fff;text-shadow:0 0 12px #0a1029}.claro #passos{text-shadow:none}
-#branco{position:absolute;inset:0;background:#f3f1ec;opacity:0;pointer-events:none}
+#passos button:hover{border-color:currentColor}#passos button[aria-current]{border-color:var(--laranja)}#passos button:focus-visible{outline:3px solid var(--laranja)}
+/* avaliações: entram no canto, uma por vez, com o coração batendo */
+.avaliacoes{position:absolute;right:var(--m);bottom:6rem;width:min(27rem,34vw)}
+.avaliacao{position:absolute;right:0;bottom:0;width:100%;margin:0;padding:1.6rem 1.6rem 1.7rem;background:#fff;color:var(--tinta);border-radius:14px;box-shadow:0 24px 70px #1018384d;visibility:hidden;opacity:0;transform:translateY(70px) scale(.94);transform-origin:100% 100%;transition:transform .55s cubic-bezier(.4,0,1,1),opacity .35s,visibility 0s .55s}
+.avaliacao.foi{transform:translateY(-60px) scale(.96)}
+.avaliacao.on{visibility:visible;opacity:1;transform:none;transition:transform .9s cubic-bezier(.16,1,.3,1) .15s,opacity .4s .15s}
+.coracao{position:absolute;left:-1.5rem;top:-1.9rem;width:4.2rem;overflow:visible;rotate:-8deg}.coracao path{fill:#ff4430;transform-box:fill-box;transform-origin:50% 60%;scale:0}
+.on .coracao path{scale:1;transition:scale .7s cubic-bezier(.3,1.9,.5,1) .4s;animation:bate 1.5s 1.1s infinite}
+@keyframes bate{0%,46%,100%{transform:scale(1)}12%{transform:scale(1.17)}22%{transform:scale(1.02)}32%{transform:scale(1.11)}}
+.avaliacao figcaption{margin-left:2.4rem;font-size:1rem;color:#5b617a}.avaliacao b{color:var(--tinta)}
+.avaliacao blockquote{margin:.9rem 0 0;font-size:1.12rem;line-height:1.45}
+.avaliacao span{opacity:0;transition:opacity .2s}.avaliacao.on span{opacity:1;transition:opacity .5s calc(.5s + var(--i)*22ms)}
 main>section{background:var(--papel);color:var(--tinta);padding:clamp(4rem,9vw,8rem) var(--m)}
 .dono{background:var(--anil)!important;color:#fff!important;display:grid;grid-template-columns:7fr 5fr;gap:2rem 4rem;align-items:end}.dono h2{font-size:clamp(2.6rem,6vw,5.8rem);max-width:12ch}.dono p{font-size:1.25rem;max-width:34ch}
 .faz{display:grid;grid-template-columns:5fr 7fr;gap:3rem}
@@ -94,12 +119,15 @@ section h2{font-size:clamp(2.3rem,4.4vw,4.2rem)}
 .fim{background:#fff!important;display:grid;grid-template-columns:5fr 7fr;gap:3rem}.fim h2+p{margin-top:1.2rem;max-width:36ch}
 .fim h2{max-width:12ch}
 footer{background:var(--papel);color:var(--tinta);padding:2.5rem var(--m);display:flex;flex-wrap:wrap;gap:1.5rem;justify-content:space-between;align-items:center}footer img{width:190px;height:auto}
-@media(max-width:800px){
- #passos{display:none}.ato{right:var(--m);width:auto;bottom:2.2rem}.ato p{font-size:1.08rem;margin-top:.8rem;max-width:34ch}.ato .bt{margin-top:1.1rem}
- #palco{height:780vh}
+@media(max-width:800px),(orientation:portrait){
+ #passos{display:none}.ato{right:var(--m);width:auto;top:auto;bottom:2.4rem;translate:none}.ato h1{font-size:clamp(3rem,14.5vw,5rem)}.ato h2{font-size:clamp(2.5rem,11.5vw,4rem)}.ato p{margin-top:1rem;max-width:36ch}.ato .bt{margin-top:1.2rem}
+ #palco{height:1000vh}
+ #fixo::after{content:"";position:absolute;inset:auto 0 0;height:48%;background:linear-gradient(0deg,#fafaf8 62%,#fafaf800);pointer-events:none}
+ .avaliacoes{left:calc(var(--m) + .6rem);width:auto;bottom:2rem}.avaliacao{padding:1.3rem 1.2rem}.avaliacao blockquote{font-size:1.02rem}.coracao{width:3.6rem;top:-1.7rem;left:-1.1rem}
+ .ato.final{width:auto}.avaliando .final{opacity:0;visibility:hidden}
  .faz,.dono,.fim{grid-template-columns:1fr}.faz dl div{grid-template-columns:1fr;gap:.4rem}.fotos{grid-template-columns:1fr 1fr}.fotos img{height:62vw}header img{height:38px}
 }
-@media(prefers-reduced-motion:reduce){.ato,.bt{transition:none}}
+@media(prefers-reduced-motion:reduce){.ato,.ato>*,.bt,.avaliacao,.avaliacao span{transition:none!important}.on .coracao path{animation:none;transition:none}}
 footer p{display:flex;flex-wrap:wrap;gap:1.75rem}
   .campo { display: block; width: 100%; margin-top: 0.5rem; padding: 0.8rem 0.9rem; font-size: 1rem; background: #fff; border: 1.5px solid #a3abc4; border-radius: 6px; caret-color: var(--color-laranja); }
   .campo::placeholder { color: #626b87; }

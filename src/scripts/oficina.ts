@@ -147,7 +147,11 @@ document.addEventListener('click', (ev) => {
     const s = doSite.find((x) => x.id === d.orcar); if (!s) return;
     orc = { ...novoOrc(), cliente: s.nome, item: `${s.ambiente}, ${s.largura}`, origem: s.id };
     if (location.hash === '#orcamento') ir('orcamento'); else location.hash = 'orcamento';
-  } else if (b.id === 'zerar') { db = exemplo(); doSite = []; orc = novoOrc(); aberto = ''; pintar(); avisar('Dados de exemplo de volta'); }
+  } else if (b.id === 'zerar') {
+    confirmar('Restaurar os dados de exemplo?', 'O que foi mudado neste aparelho será apagado, e os pedidos vindos do site também.', 'Restaurar', () => { db = exemplo(); doSite = []; orc = novoOrc(); aberto = ''; pintar(); avisar('Dados de exemplo de volta'); });
+  } else if (b.id === 'sair') {
+    confirmar('Sair do sistema da LSA?', 'Você volta para o site. Pedidos e tarefas continuam salvos neste aparelho.', 'Sair', () => { location.href = 'index.html'; });
+  }
 });
 document.addEventListener('input', (ev) => {
   const t = ev.target as HTMLInputElement, d = t.dataset;
@@ -168,6 +172,7 @@ document.addEventListener('change', (ev) => {
   else if (t.dataset.tar) { p.tarefas[Number(t.dataset.tar)][1] = t.checked; gravar(); }
 });
 document.addEventListener('submit', (ev) => {
+  if ((ev.target as HTMLElement).closest('dialog')) return; // a caixa de confirmação se resolve sozinha
   ev.preventDefault();
   const erro = $('#o-erro'), falta = !orc.cliente.trim() ? ['o-cliente', 'Falta o nome do cliente.'] : !orc.item.trim() ? ['o-item', 'Falta dizer qual é o móvel.'] : null;
   if (falta) { erro.textContent = falta[1]; erro.hidden = false; $(`#${falta[0]}`).focus(); return; }
@@ -184,3 +189,22 @@ document.addEventListener('dragend', () => document.querySelectorAll('.alvo').fo
 addEventListener('hashchange', () => ir(location.hash.slice(1)));
 vista = TELAS[location.hash.slice(1)] ? location.hash.slice(1) : 'hoje';
 pintar();
+
+/* ---------- Confirmação e aparência ---------- */
+/** Pergunta antes de fazer algo que a pessoa pode ter clicado sem querer. O foco começa em Cancelar. */
+function confirmar(titulo: string, texto: string, acao: string, fazer: () => void) {
+  const d = document.querySelector<HTMLDialogElement>('#confirma')!;
+  d.querySelector('h2')!.textContent = titulo; d.querySelector('p')!.textContent = texto; d.querySelector('[value=sim]')!.textContent = acao;
+  d.returnValue = ''; d.onclose = () => { if (d.returnValue === 'sim') fazer(); }; d.showModal();
+}
+const raiz = document.documentElement, botaoTema = document.querySelector<HTMLButtonElement>('#tema')!;
+function nomearTema() {
+  const escuro = raiz.dataset.tema === 'escuro';
+  botaoTema.querySelector('span')!.textContent = escuro ? 'Modo claro' : 'Modo escuro';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', escuro ? '#141c37' : '#1d2b63');
+}
+botaoTema.addEventListener('click', () => {
+  raiz.dataset.tema = raiz.dataset.tema === 'escuro' ? 'claro' : 'escuro'; nomearTema();
+  try { localStorage.setItem('lsa-tema', raiz.dataset.tema); } catch { /* sem armazenamento, vale só nesta visita */ }
+});
+nomearTema();

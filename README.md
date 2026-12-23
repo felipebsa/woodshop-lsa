@@ -4,7 +4,7 @@
 
 Website and management system demo for LSA, a custom furniture shop. A quote requested on the site opens WhatsApp with the message ready, and also shows up in the system.
 
-Built with Astro, Tailwind CSS and Three.js.
+Built with Astro and Tailwind CSS. The board animation was rendered in Blender and plays frame by frame as you scroll.
 
 ## Run it on your computer
 
@@ -20,7 +20,7 @@ npm run build    # builds the site into dist/
 
 | Page | Content |
 |------|---------|
-| `index` | Website: a board becomes a wardrobe in 3D as you scroll, services, photos and quote form |
+| `index` | Website: a board goes through cutting, edging and delivery and opens a finished kitchen, reviews, services, photos and quote form |
 | `sistema` | Deliveries, production board, quote calculator and materials |
 
 ## About the system
