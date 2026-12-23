@@ -1,6 +1,6 @@
 ---
 import '../styles/base.css';
-interface Props { titulo: string; descricao: string; cor: string; busca: string; classe?: string; miniatura?: string; oculta?: boolean }
+interface Props { titulo: string; descricao: string; cor: string; busca?: string; classe?: string; miniatura?: string; oculta?: boolean }
 const { titulo, descricao, cor, busca, classe = '', miniatura, oculta } = Astro.props;
 // Endereço do site, para a imagem de prévia funcionar no WhatsApp (vem do Railway no build)
 const previa = miniatura && (Astro.site ? new URL(miniatura, Astro.site).href : miniatura);
