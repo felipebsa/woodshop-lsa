@@ -11,6 +11,18 @@ const avaliacoes = [
   'Ótimos profissionais, trabalho de primeira linha super indico! Meu quarto ficou maravilhoso!!!!',
   'Produto de ótima qualidade. Excelentes profissionais. E pontualidade na entrega. Recomendo.',
 ];
+const fotos = [
+  { img: 'balcao', w: 1440, h: 1438, alt: 'Balcão ripado em madeira com tampo claro, à frente de uma cozinha verde-oliva', texto: 'Balcão ripado na frente da cozinha verde.' },
+  { img: 'cristaleira', w: 700, h: 1438, alt: 'Cristaleira verde com portas de vidro e luz interna', texto: 'Na mesma cozinha, a cristaleira iluminada fecha o canto.' },
+  { img: 'varanda', w: 1440, h: 1440, alt: 'Cozinha aberta com ilha ripada, bancada clara e prateleira suspensa', texto: 'Ilha ripada entre a cozinha e a mesa de jantar.' },
+  { img: 'cinza', w: 1440, h: 1080, alt: 'Cozinha cinza com armários aéreos em madeira', texto: 'Cinza fosco com uma faixa de madeira nos aéreos.' },
+  { img: 'ilha', w: 1440, h: 1920, alt: 'Ilha com tampo de pedra preta e lateral ripada em madeira', texto: 'Tampo preto e ripado de madeira na ilha.' },
+  { img: 'clara', w: 1440, h: 1800, alt: 'Cozinha em L com armários em madeira clara e bancada preta', texto: 'Madeira clara, torre de fornos e bancada em L.' },
+  { img: 'sala', w: 1070, h: 1070, alt: 'Painel de TV cinza com lateral ripada e rack suspenso', texto: 'Painel, ripado e rack que vira bancada.' },
+  { img: 'quarto', w: 1440, h: 806, alt: 'Guarda-roupa de correr e cabeceira em madeira com desenho geométrico', texto: 'Cabeceira de parede inteira e guarda-roupa de correr.' },
+  { img: 'closet', w: 960, h: 1200, alt: 'Closet branco com prateleiras e gavetas nos dois lados', texto: 'Prateleiras, cabideiros e gavetas dos dois lados.' },
+  { img: 'escritorio', w: 961, h: 961, alt: 'Escrivaninha com prateleiras iluminadas ao lado de um guarda-roupa branco', texto: 'Escrivaninha e guarda-roupa resolvidos na mesma parede.' },
+];
 const tipos = ['Cozinha', 'Quarto', 'Closet', 'Sala', 'Escritório', 'Banheiro'];
 ---
 <Base titulo="LSA móveis sob medida" cor="#0d1430"
@@ -41,7 +53,19 @@ const tipos = ['Cozinha', 'Quarto', 'Closet', 'Sala', 'Escritório', 'Banheiro']
  <div><dt>Móvel completo</dt><dd>Do projeto à montagem: cozinha, quarto, closet, sala e escritório.</dd></div>
  <div><dt>Só o corte</dt><dd>Para marcenarias e montadores que já têm o plano de corte.</dd></div>
  <div><dt>Só a fita</dt><dd>Fitagem de borda nas peças que você já cortou.</dd></div></dl></section>
-<section class="fotos"><img src="img/lsa-balcao-800.webp" alt="Balcão ripado de uma cozinha verde-oliva" loading="lazy"><img src="img/lsa-varanda-800.webp" alt="Cozinha aberta com ilha ripada" loading="lazy"><img src="img/lsa-quarto-800.webp" alt="Quarto com cabeceira de madeira" loading="lazy"><img src="img/lsa-closet-800.webp" alt="Closet branco com gavetas" loading="lazy"></section>
+<section class="fotos" id="fotos">
+      <div class="janela" tabindex="0" role="group" aria-label="Fotos de móveis feitos pela LSA">
+        <div class="fita">
+          <h2>Da cozinha ao closet</h2>
+          {fotos.map((f) => (
+            <figure>
+              <img src={`img/lsa-${f.img}-800.webp`} srcset={`img/lsa-${f.img}-800.webp 800w, img/lsa-${f.img}.webp ${f.w}w`} sizes={`(max-width: 800px) 45vw, ${Math.round((f.w / f.h) * 72)}vh`} width={f.w} height={f.h} loading="lazy" alt={f.alt} />
+              <figcaption>{f.texto}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
 <section class="fim" id="orcamento">
       <div><h2>Conte o que você precisa</h2><p>Com ambiente e medida aproximada já dá para começar. Se preferir, chame no WhatsApp: <a href={whats} target="_blank" rel="noopener">(11) 99920-2639</a>.</p></div>
       <div class="ficha-orc">
@@ -114,8 +138,13 @@ main>section{background:var(--papel);color:var(--tinta);padding:clamp(4rem,9vw,8
 section h2{font-size:clamp(2.3rem,4.4vw,4.2rem)}
 .faz dl{margin:0}.faz dl div{display:grid;grid-template-columns:11rem 1fr;gap:1.5rem;padding:1.3rem 0;border-top:1px solid #10183833}
 .faz dt{font:500 1.6rem/1.1 "Funnel Display"}.faz dd{margin:0;max-width:44ch}
-.fotos{display:grid;grid-template-columns:1.2fr 1fr 1fr .8fr;gap:1rem;padding-top:0!important}
-.fotos img{width:100%;height:min(62vh,30rem);object-fit:cover;display:block}
+/* fotos: com mouse a fita anda na rolagem; no toque, desliza com o dedo */
+main>.fotos{padding:0}
+.janela{overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+.fita{display:flex;align-items:center;gap:2rem;width:max-content;padding:2rem var(--m) 5rem}
+.fita h2{width:5.6em;margin-right:2vw}.fita figure{margin:0;scroll-snap-align:center}
+.fita img{display:block;height:72vh;height:72svh;width:auto}.fita figcaption{margin-top:.9rem;max-width:36ch;min-height:3em}
+.preso .janela{position:sticky;top:0;height:100vh;overflow:hidden}.preso .fita{height:100%;padding-block:0;will-change:transform}
 .fim{background:#fff!important;display:grid;grid-template-columns:5fr 7fr;gap:3rem}.fim h2+p{margin-top:1.2rem;max-width:36ch}
 .fim h2{max-width:12ch}
 footer{background:var(--papel);color:var(--tinta);padding:2.5rem var(--m);display:flex;flex-wrap:wrap;gap:1.5rem;justify-content:space-between;align-items:center}footer img{width:190px;height:auto}
@@ -125,7 +154,7 @@ footer{background:var(--papel);color:var(--tinta);padding:2.5rem var(--m);displa
  #fixo::after{content:"";position:absolute;inset:auto 0 0;height:48%;background:linear-gradient(0deg,#fafaf8 62%,#fafaf800);pointer-events:none}
  .avaliacoes{left:calc(var(--m) + .6rem);width:auto;bottom:2rem}.avaliacao{padding:1.3rem 1.2rem}.avaliacao blockquote{font-size:1.02rem}.coracao{width:3.6rem;top:-1.7rem;left:-1.1rem}
  .ato.final{width:auto}.avaliando .final{opacity:0;visibility:hidden}
- .faz,.dono,.fim{grid-template-columns:1fr}.faz dl div{grid-template-columns:1fr;gap:.4rem}.fotos{grid-template-columns:1fr 1fr}.fotos img{height:62vw}header img{height:38px}
+ .faz,.dono,.fim{grid-template-columns:1fr}.faz dl div{grid-template-columns:1fr;gap:.4rem}.fita{gap:1rem;align-items:flex-start;padding-top:0}.fita h2{width:4.6em;align-self:center;margin:0}.fita img{height:52svh;max-width:84vw;object-fit:cover}.fita figure{width:min-content}.fita figcaption{max-width:none}header img{height:38px}
 }
 @media(prefers-reduced-motion:reduce){.ato,.ato>*,.bt,.avaliacao,.avaliacao span{transition:none!important}.on .coracao path{animation:none;transition:none}}
 footer p{display:flex;flex-wrap:wrap;gap:1.75rem}
@@ -142,6 +171,7 @@ footer p{display:flex;flex-wrap:wrap;gap:1.75rem}
 
 <script>
   import '../scripts/chapa.js';
+  import '../scripts/carrossel.js';
 
   // Orçamento: grava o pedido no navegador, e o sistema da marcenaria lê de lá.
   const form = document.getElementById('form') as HTMLFormElement;
