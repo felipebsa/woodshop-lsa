@@ -4,7 +4,7 @@
 
 Site e demonstração de sistema de gestão para a LSA, marcenaria de móveis sob medida. O orçamento pedido no site abre o WhatsApp com o texto pronto e também aparece no sistema.
 
-Feito com Astro, Tailwind CSS, GSAP e Lenis.
+Feito com Astro, Tailwind CSS e Three.js.
 
 ## Rodar no computador
 
@@ -12,7 +12,7 @@ Precisa do Node.js 22 ou mais novo.
 
 ```bash
 npm install      # só na primeira vez
-npm run dev      # abre em http://localhost:4321
+npm run dev      # abre em http://localhost:4330
 npm run build    # gera o site em dist/
 ```
 
@@ -20,7 +20,7 @@ npm run build    # gera o site em dist/
 
 | Página | Conteúdo |
 |--------|----------|
-| `index` | Site: cozinhas, outros ambientes, como funciona e pedido de orçamento |
+| `index` | Site: a chapa vira armário em 3D durante a rolagem, serviços, fotos e pedido de orçamento |
 | `sistema` | Entregas, quadro de produção, calculadora de orçamento e materiais |
 
 ## Sobre o sistema
