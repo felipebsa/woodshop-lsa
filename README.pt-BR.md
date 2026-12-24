@@ -6,6 +6,8 @@ Site e demonstração de sistema de gestão para a LSA, marcenaria de móveis so
 
 Feito com Astro e Tailwind CSS. A animação da chapa foi renderizada no Blender e é tocada quadro a quadro pela rolagem.
 
+**Demonstração:** [site](https://felipebsa.com.br/clientes/lsa/) e [sistema](https://felipebsa.com.br/clientes/lsa-sistema/), na cópia que fica no [felipebsa-site](https://github.com/felipebsa/felipebsa-site). Ela pode estar atrás deste código.
+
 ## Rodar no computador
 
 Precisa do Node.js 22 ou mais novo.
@@ -28,6 +30,10 @@ npm run build    # gera o site em dist/
 É uma demonstração. Clientes e valores são inventados, tudo fica guardado no navegador e não há login. Para uso de verdade faltam backend, banco de dados e senha.
 
 As fotos são do Instagram da marcenaria.
+
+## Publicar no Netlify
+
+Add new site, depois Import an existing project, e escolha este repositório. O `netlify.toml` já diz como gerar o site.
 
 ## Publicar no Railway
 
