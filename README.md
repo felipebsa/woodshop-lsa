@@ -25,7 +25,7 @@ npm run build    # builds the site into dist/
 
 ## About the system
 
-It is a demo. Customers and values are made up, everything is stored in the browser and there is no login. Real use needs a backend, a database and passwords.
+The full system, with login and database, is in [`sistema`](sistema/README.md). The `sistema` page of the website is the older demo. Customers and values are made up, everything is stored in the browser and there is no login.
 
 The photos come from the shop's Instagram.
 

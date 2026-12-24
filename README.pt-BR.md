@@ -25,7 +25,7 @@ npm run build    # gera o site em dist/
 
 ## Sobre o sistema
 
-É uma demonstração. Clientes e valores são inventados, tudo fica guardado no navegador e não há login. Para uso de verdade faltam backend, banco de dados e senha.
+O sistema completo, com login e banco de dados, está na pasta [`sistema`](sistema/README.pt-BR.md). A página `sistema` do site é a demonstração antiga. Clientes e valores são inventados, tudo fica guardado no navegador e não há login.
 
 As fotos são do Instagram da marcenaria.
 
