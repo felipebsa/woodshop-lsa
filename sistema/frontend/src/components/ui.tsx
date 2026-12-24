@@ -164,7 +164,7 @@ export function SearchInput({ value, onChange, placeholder }: { value: string; o
 
 export type Option = { id: number; name: string; detail?: string; color?: string }
 /** Escolher digitando, em listas longas. Com onCreate, o que não existe pode ser criado ali. */
-export function Combo({ options, value, onPick, onCreate, placeholder, label, focus }: { options: Option[]; value: string; onPick: (o: Option) => void; onCreate?: (name: string) => void; placeholder: string; label: string; focus?: boolean }) {
+export function Combo({ options, value, onPick, onCreate, placeholder, label, focus, required }: { options: Option[]; value: string; onPick: (o: Option) => void; onCreate?: (name: string) => void; placeholder: string; label: string; focus?: boolean; required?: boolean }) {
   const [text, setText] = useState<string | null>(null)
   const [at, setAt] = useState(0)
   const id = useId()
@@ -174,7 +174,7 @@ export function Combo({ options, value, onPick, onCreate, placeholder, label, fo
   const pick = (n: number) => { if (n < found.length) onPick(found[n]); else if (creating) onCreate!(text!.trim()); else return; setText(null) }
   return (
     <span className="relative block">
-      <input data-foco={focus || undefined} role="combobox" aria-expanded={open} aria-controls={id} aria-activedescendant={open ? `${id}-${at}` : undefined} aria-label={label} autoComplete="off" placeholder={placeholder} value={text ?? value} className="campo pr-9"
+      <input data-foco={focus || undefined} required={required} role="combobox" aria-expanded={open} aria-controls={id} aria-activedescendant={open ? `${id}-${at}` : undefined} aria-label={label} autoComplete="off" placeholder={placeholder} value={text ?? value} className="campo pr-9"
         onFocus={e => { setText(''); setAt(0); e.target.select() }} onBlur={() => setText(null)} onChange={e => { setText(e.target.value); setAt(0) }}
         onKeyDown={e => {
           const total = found.length + (creating ? 1 : 0)

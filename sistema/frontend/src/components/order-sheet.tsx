@@ -1,14 +1,18 @@
 import { Archive, Camera, Copy, Ellipsis, FileText, Link2, Pencil, Pin, PinOff, Printer, Trash2, TriangleAlert, Undo2, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
+import { StepsBar, PaidBar } from '@/components/grid'
+import { MemoForm, MemoLine, MemoNote } from '@/components/memos'
 import { Due, reason, StateTag, Swatch, WhatsIcon } from '@/components/bits'
 import { OrderForm } from '@/components/order-form'
-import { complain, confirm, Failed, Field, FormModal, Loading, Menu, Modal, notify, NumberInput } from '@/components/ui'
+import { OwnFields, SharedFields } from '@/components/own-fields'
+import { complain, confirm, Failed, Field, FormModal, Loading, Menu, Modal, notify, NumberInput, Tabs } from '@/components/ui'
 import { arrivedFromCustomer, attempt, finishStage, moveTo, put, resolveIssue, setPinned, setStatus, shrink, startStage, undoLast } from '@/lib/actions'
 import { send, useGet } from '@/lib/api'
 import { fillMessage, firstName, longDay, METHODS, moment, money, near, shortDay, since, SOURCES, today, whatsapp, withUnit } from '@/lib/format'
 import { useSheet } from '@/lib/nav'
 import { useSession } from '@/lib/session'
 import type { OrderSheet as Order, Settings } from '@/lib/types'
+import { useWorkspace } from '@/lib/workspace'
 
 function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return <section className="border-t border-linha px-5 py-4"><div className="mb-2 flex min-h-8 items-center justify-between gap-3"><h3 className="secao">{title}</h3>{action}</div>{children}</section>
@@ -20,8 +24,9 @@ export function OrderSheet({ id }: { id: number }) {
   const boss = user.role === 'manager'
   const { data: o, error, retry } = useGet<Order>(`/orders/${id}`)
   const settings = useGet<Settings>(boss ? '/settings' : null)
-  const [form, setForm] = useState<'edit' | 'pay' | 'warn' | null>(null), [photo, setPhoto] = useState<number | null>(null), [sending, setSending] = useState(0)
+  const [form, setForm] = useState<'edit' | 'pay' | 'warn' | 'memo' | null>(null), [tab, setTab] = useState('resumo'), [photo, setPhoto] = useState<number | null>(null), [sending, setSending] = useState(0)
   const input = useRef<HTMLInputElement>(null)
+  const columns = useWorkspace(boss).data?.columns ?? []
   if (!o) return <Modal side title={`Pedido #${id}`} onClose={sheet.close}><div className="p-5">{error ? <Failed error={error} retry={retry} /> : <Loading />}</div></Modal>
 
   const active = o.status === 'active', open = !o.shelf, owes = boss ? Math.max(0, o.price! - o.paid!) : 0
@@ -32,6 +37,8 @@ export function OrderSheet({ id }: { id: number }) {
   const place = o.address || o.customer.address, phone = whatsapp(o.customer.phone)
   const images = o.files.filter(f => f.mime.startsWith('image/')), documents = o.files.filter(f => !f.mime.startsWith('image/'))
   const close = () => setForm(null)
+  // a gestão tem mais assuntos e vê um por vez; a oficina lê tudo corrido
+  const on = (t: string) => !boss || tab === t
 
   async function upload(files: FileList | null) {
     if (!files?.length) return
@@ -67,13 +74,14 @@ export function OrderSheet({ id }: { id: number }) {
     <Modal side title={<span className="num font-normal text-cinza">#{o.id}</span>} onClose={sheet.close} actions={boss && open && <>
       <button className="icone" aria-label="Editar" title="Editar" onClick={() => setForm('edit')}><Pencil /></button>
       <Menu label="Mais opções" icon={<Ellipsis />} items={[
+        o.can_undo && { label: 'Desfazer o último passo', icon: <Undo2 />, run: () => { undoLast(o) } },
         active && !o.started && { label: o.pinned ? 'Voltar à ordem normal' : 'Passar na frente', icon: o.pinned ? <PinOff /> : <Pin />, run: () => { setPinned([id], !o.pinned) } },
         { label: 'Imprimir ficha', icon: <Printer />, run: () => { window.open(`/imprimir/${id}`, '_blank') } },
         (active || o.status === 'delivered') && { label: 'Link para o cliente acompanhar', icon: <Link2 />, run: () => { share() } },
         { label: 'Fazer uma cópia', icon: <Copy />, run: () => { attempt(async () => { const copy = await send<Order>('POST', `/orders/${id}/duplicate`); sheet.open('pedido', copy.id); notify('Cópia salva como orçamento') }) } },
         o.status === 'quote' && { label: 'O cliente não quis', icon: <X />, run: () => { setStatus(o, 'lost') } },
         o.status === 'delivered' && { label: 'Voltar para a produção', icon: <Undo2 />, run: () => { setStatus(o, 'active') } },
-        !active && { label: 'Arquivar', icon: <Archive />, run: async () => { if (await put('archive', [{ type: 'order', id }], o.title)) sheet.close() } },
+        { label: 'Arquivar', icon: <Archive />, run: async () => { if (active && !(await confirm({ title: 'Arquivar um pedido em produção?', text: 'Ele sai da fila da oficina. Dá para trazer de volta em Lixeira e arquivo.', yes: 'Arquivar' }))) return; if (await put('archive', [{ type: 'order', id }], o.title)) sheet.close() } },
         { label: 'Excluir', icon: <Trash2 />, bad: true, run: () => { trash() } },
       ]} />
     </>}>
@@ -95,12 +103,20 @@ export function OrderSheet({ id }: { id: number }) {
           {active && o.current?.started_at && <button className="botao botao-acao max-sm:min-h-13 max-sm:w-full" onClick={finish}>Terminei {o.current.name.toLowerCase()}</button>}
           {boss && active && o.state === 'done' && <button className="botao botao-acao" onClick={() => setStatus(o, 'delivered')}>Cliente retirou</button>}
           {active && (o.state === 'done' || o.current?.is_delivery) && readyLink && <a className="botao botao-linha" target="_blank" rel="noopener" href={readyLink}><WhatsIcon />Avisar que está pronto</a>}
-          {active && <button className="botao botao-linha" onClick={() => setForm('warn')}><TriangleAlert />Avisar problema</button>}
-          {o.can_undo && <button className="botao botao-leve" onClick={() => undoLast(o)}><Undo2 />Desfazer último passo</button>}
+          {!boss && active && <button className="botao botao-linha" onClick={() => setForm('warn')}><TriangleAlert />Avisar problema</button>}
+          {!boss && o.can_undo && <button className="botao botao-leve" onClick={() => undoLast(o)}><Undo2 />Desfazer último passo</button>}
         </div>}
+        {!boss && <><SharedFields order={o} />{o.memos.length > 0 && <div className="mt-4 space-y-2">{o.memos.map(m => <MemoNote key={m.id} memo={m} />)}</div>}</>}
+        {boss && active && tab === 'resumo' && <div className="mt-5 grid grid-cols-2 gap-6"><StepsBar order={o} /><button className="text-left" onClick={() => setTab('dinheiro')}><PaidBar order={o} /></button></div>}
       </div>
+      {boss && <div className="sticky top-0 z-10 shrink-0 border-t border-linha bg-cartao px-4 py-1.5"><Tabs label="Partes do pedido" value={tab} onChange={setTab} options={[{ id: 'resumo', name: 'Resumo' }, { id: 'dinheiro', name: 'Dinheiro' }, { id: 'fotos', name: 'Fotos', ...(o.files.length ? { count: o.files.length } : {}) }, { id: 'detalhes', name: 'Detalhes' }]} /></div>}
 
-      <Section title="Etapas">
+      {boss && on('resumo') && <Section title="Recados para a oficina" action={open && <button className="botao botao-linha" onClick={() => setForm('memo')}>Deixar recado</button>}>
+        {o.memos.map(m => <MemoLine key={m.id} memo={m} about={m.about === 'customer' ? `Em todos os pedidos de ${o.customer.name}` : undefined} />)}
+        {!o.memos.length && <p className="text-cinza">O que você escrever aqui aparece no celular de quem faz este pedido.</p>}
+      </Section>}
+
+      {on('resumo') && <><Section title="Etapas">
         <ol>{o.stages.map((s, n) => (
           <li key={s.id} className="flex gap-3">
             <span aria-hidden className="flex flex-col items-center"><span className={`mt-1.5 size-3 shrink-0 rounded-full ${s.finished_at ? 'bg-acao' : s.started_at ? 'bg-laranja' : 'border-2 border-borda'}`} />{n < o.stages.length - 1 && <span className={`my-1 w-0.5 flex-1 rounded ${s.finished_at ? 'bg-acao' : 'bg-linha'}`} />}</span>
@@ -125,16 +141,18 @@ export function OrderSheet({ id }: { id: number }) {
       </Section>}
 
       {o.checklist.length > 0 && <Section title="Lista de conferência">{o.checklist.map((t, n) => <label key={n} className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={t.done} disabled={!open} onChange={e => attempt(() => send('POST', `/orders/${id}/checklist`, { index: n, done: e.target.checked }))} /><span className={t.done ? 'text-cinza line-through' : ''}>{t.text}</span></label>)}</Section>}
-      {o.notes && <Section title="Observações"><p className="whitespace-pre-wrap break-words">{o.notes}</p></Section>}
+      {o.notes && <Section title="Sobre o móvel"><p className="whitespace-pre-wrap break-words">{o.notes}</p></Section>}
 
-      <Section title="Fotos e arquivos" action={open && <button className="botao botao-linha" disabled={!!sending} onClick={() => input.current?.click()}><Camera />{sending ? `Enviando ${sending}…` : 'Anexar'}</button>}>
+      </>}
+
+      {on('fotos') && <Section title="Fotos e arquivos" action={open && <button className="botao botao-linha" disabled={!!sending} onClick={() => input.current?.click()}><Camera />{sending ? `Enviando ${sending}…` : 'Anexar'}</button>}>
         <input ref={input} type="file" hidden multiple accept="image/*,application/pdf" onChange={e => upload(e.target.files)} />
         {!o.files.length && <p className="text-cinza">Guarde aqui o plano de corte, as medidas e fotos do móvel pronto.</p>}
         {images.length > 0 && <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{images.map(f => <button key={f.id} onClick={() => setPhoto(f.id)} aria-label={`Abrir ${f.name}`} className="aspect-square overflow-hidden rounded-lg bg-suave"><img src={`/api/files/${f.id}`} alt="" loading="lazy" className="size-full object-cover" /></button>)}</div>}
         {documents.map(f => <div key={f.id} className="item"><FileText className="size-5 shrink-0 text-cinza" /><a href={`/api/files/${f.id}`} target="_blank" rel="noopener" className="ligacao min-w-0 flex-1 truncate">{f.name}</a>{boss && <button className="icone" aria-label={`Excluir ${f.name}`} onClick={() => put('trash', [{ type: 'file', id: f.id }], f.name)}><Trash2 /></button>}</div>)}
-      </Section>
+      </Section>}
 
-      {boss && <Section title="Dinheiro" action={open && <button className="botao botao-linha" onClick={() => setForm('pay')}>Registrar recebimento</button>}>
+      {boss && on('dinheiro') && <Section title="Dinheiro" action={open && <button className="botao botao-linha" onClick={() => setForm('pay')}>Registrar recebimento</button>}>
         <dl className="[&>div]:flex [&>div]:justify-between [&>div]:py-1">
           <div><dt>Preço</dt><dd className="num font-semibold">{money(o.price!)}</dd></div><div><dt>Recebido</dt><dd className="num">{money(o.paid!)}</dd></div>{owes > 0 && <div className="font-semibold"><dt>Falta receber</dt><dd className="num">{money(owes)}</dd></div>}
         </dl>
@@ -144,6 +162,8 @@ export function OrderSheet({ id }: { id: number }) {
         </dl></details>}
       </Section>}
 
+      {on('detalhes') && <>
+      {boss && columns.length > 0 && open && <Section title="Suas colunas"><OwnFields key={o.id} order={o} columns={columns} /></Section>}
       <Section title="Detalhes"><dl className="space-y-2 [&_dd]:min-w-0 [&_dd]:break-words [&>div]:grid [&>div]:grid-cols-[7.5rem_1fr] [&>div]:gap-3 [&_dt]:text-cinza">
         <div><dt>Entrega</dt><dd>{o.due_date ? longDay(o.due_date) : 'Sem data'}</dd></div>
         {active && o.forecast && o.state !== 'done' && <div><dt>Previsão</dt><dd>{longDay(o.forecast)}</dd></div>}
@@ -154,16 +174,18 @@ export function OrderSheet({ id }: { id: number }) {
       </dl></Section>
 
       <details className="border-t border-linha px-5 py-4"><summary className="secao min-h-8">Histórico</summary><ul className="mt-2 space-y-2.5">{o.events.map(e => <li key={e.id} className="break-words">{e.text}<span className="block text-sm text-cinza">{e.user ? `${e.user}, ` : ''}{since(e.created_at)}</span></li>)}</ul></details>
+      </>}
 
       {form === 'edit' && <OrderForm order={o} onClose={close} onSaved={close} />}
       {form === 'pay' && <PaymentForm id={id} owes={owes} onClose={close} />}
+      {form === 'memo' && <MemoForm about={{ order: o }} onClose={close} />}
       {form === 'warn' && <IssueForm order={o} onClose={close} />}
       {photo && <PhotoViewer files={images} at={photo} boss={boss} onMove={setPhoto} onClose={() => setPhoto(null)} />}
     </Modal>
   )
 }
 
-function PaymentForm({ id, owes, onClose }: { id: number; owes: number; onClose: () => void }) {
+export function PaymentForm({ id, owes, title, onClose }: { id: number; owes: number; title?: string; onClose: () => void }) {
   const [value, setValue] = useState(owes), [method, setMethod] = useState('pix'), [day, setDay] = useState(today())
   const half = Math.round(owes * 50) / 100
   return (
@@ -171,6 +193,7 @@ function PaymentForm({ id, owes, onClose }: { id: number; owes: number; onClose:
       const r = await send<{ payment_id: number }>('POST', `/orders/${id}/payments`, { amount: Math.round(value * 100) / 100, method, paid_on: day })
       notify(`${money(value)} registrados`, () => send('POST', '/shelf/trash', { items: [{ type: 'payment', id: r.payment_id }] }))
     }}>
+      {title && <p className="text-cinza">{title}</p>}
       <Field label="Valor" hint={owes > 0 ? `Falta receber ${money(owes)}` : undefined}><NumberInput required prefix="R$" value={value} onChange={setValue} /></Field>
       {owes > 0 && <button type="button" className="botao botao-linha" onClick={() => setValue(half)}>Metade, {money(half)}</button>}
       <div className="grid gap-4 sm:grid-cols-2">

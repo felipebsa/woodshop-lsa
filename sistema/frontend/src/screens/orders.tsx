@@ -1,63 +1,73 @@
-import { Archive, CalendarDays, Pin, Plus, Trash2, X } from 'lucide-react'
+import { CalendarDays, Columns3, Pin, Plus, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { ColumnForm, ColumnsPanel, withoutColumn } from '@/components/columns'
+import { OrderGrid } from '@/components/grid'
 import { OrderForm } from '@/components/order-form'
 import { OrderList } from '@/components/order-list'
-import { Empty, Failed, Field, FormModal, Loading, notify, PageHeader, Pages, SearchInput, Tabs } from '@/components/ui'
-import { attempt, put, setPinned } from '@/lib/actions'
+import { BulkBar, SelectButton, useSelection } from '@/components/select'
+import { confirm, Empty, Failed, Field, FormModal, Loading, notify, PageHeader, Pages, SearchInput, Tabs } from '@/components/ui'
+import { attempt, setPinned } from '@/lib/actions'
 import { send, useGet } from '@/lib/api'
 import { many, shortDay } from '@/lib/format'
 import { useParams, useSheet } from '@/lib/nav'
-import type { Card } from '@/lib/types'
+import type { Card, OwnColumn, Settings } from '@/lib/types'
+import { useWorkspace } from '@/lib/workspace'
 
-type List = { items: Card[]; total: number; pages: number; counts: Record<string, number> }
-const FILTERS = [['', 'Todos'], ['late', 'Atrasados ou em risco'], ['doing', 'Na bancada'], ['ready', 'Podem começar'], ['waiting', 'Esperando material'], ['paused', 'Parados'], ['done', 'Prontos'], ['outsourced', 'Para empresas'], ['unpaid', 'Falta receber']]
+type List = { items: Card[]; total: number; pages: number; counts: Record<string, number>; sums: { price: number; paid: number } }
+const FILTERS = [['', 'Filtrar'], ['late', 'Atrasados ou apertados'], ['waiting', 'Falta material'], ['ready', 'Podem começar'], ['doing', 'Na bancada'], ['paused', 'Parados'], ['done', 'Prontos'], ['unpaid', 'Falta receber'], ['outsourced', 'De empresas']]
+const VIEWS = [['active', 'Em produção'], ['quote', 'Orçamentos'], ['delivered', 'Entregues'], ['archive', 'Arquivo']]
 
 export function Orders() {
   const { get, set } = useParams(), sheet = useSheet()
-  const view = get('v') || 'active', filter = get('f'), search = get('q'), page = Number(get('p')) || 1
-  const path = `/orders?view=${view}&filter=${view === 'active' ? filter : ''}&search=${encodeURIComponent(search)}&page=${page}`
+  const view = get('v') || 'active', filter = view === 'active' ? get('f') : '', search = get('q'), sort = get('o'), desc = !!get('d'), page = Number(get('p')) || 1
+  const path = `/orders?view=${view}&filter=${filter}&search=${encodeURIComponent(search)}&sort=${sort}&desc=${desc}&page=${page}&limit=100`
   const { data, error, retry } = useGet<List>(path)
-  const last = useRef<List>(undefined)
+  const { data: workspace, save } = useWorkspace(), stages = useGet<Settings>('/settings').data?.stages
+  const selection = useSelection(), { clear } = selection
+  const [creating, setCreating] = useState(false), [moving, setMoving] = useState(false), [column, setColumn] = useState<OwnColumn | 'new' | null>(null), [panel, setPanel] = useState<Element | null>(null)
+  const last = useRef<List>(undefined), order = useRef<{ path: string; ids: number[] }>({ path: '', ids: [] })
   if (data) last.current = data
   const list = data ?? last.current
-  const [picked, setPicked] = useState<Set<number>>(new Set()), [creating, setCreating] = useState(false), [moving, setMoving] = useState(false)
-  const anchor = useRef(0)
-  useEffect(() => { setPicked(new Set()) }, [view, filter, search, page])
+  // enquanto ela edita, a linha não muda de lugar: a ordem só se refaz ao filtrar, ordenar ou voltar para a tela
+  if (data && order.current.path !== path) order.current = { path, ids: data.items.map(o => o.id) }
+  const place = (o: Card) => { const n = order.current.ids.indexOf(o.id); return n < 0 ? -1 : n }
+  const items = [...(list?.items ?? [])].sort((a, b) => place(a) - place(b)), ids = items.map(o => o.id)
+  useEffect(() => { clear() /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [view, filter, search, page])
   useEffect(() => { if (data && page > data.pages) set({ p: null }) })
-  const pick = (id: number, range: boolean) => {
-    const ids = list!.items.map(o => o.id), next = new Set(picked)
-    if (range && ids.includes(anchor.current)) { const [a, b] = [ids.indexOf(anchor.current), ids.indexOf(id)].sort((x, y) => x - y); ids.slice(a, b + 1).forEach(i => next.add(i)) }
-    else if (next.has(id)) next.delete(id); else next.add(id)
-    anchor.current = id
-    setPicked(next)
+
+  const chosen = items.filter(o => selection.picked.has(o.id))
+  const before = async (where: 'archive' | 'trash') => {
+    const busy = chosen.filter(o => o.status === 'active').length
+    return !busy || confirm({ title: where === 'archive' ? 'Arquivar pedidos em produção?' : 'Mandar para a lixeira?', text: `${many(busy, 'pedido está', 'pedidos estão')} em produção e ${busy === 1 ? 'sai' : 'saem'} da fila da oficina. Dá para trazer de volta em Lixeira e arquivo.`, yes: where === 'archive' ? 'Arquivar' : 'Mandar para a lixeira', bad: where === 'trash' })
   }
-  const ids = [...picked], names = many(ids.length, 'pedido', 'pedidos')
-  const shelve = async (where: 'archive' | 'trash') => { if (await put(where, ids.map(id => ({ type: 'order' as const, id })), names)) setPicked(new Set()) }
-  const all = !!list?.items.length && list.items.every(o => picked.has(o.id))
   return (
     <>
       <PageHeader title="Pedidos"><SearchInput value={search} onChange={q => set({ q, p: null })} placeholder="Buscar pedido, cliente ou número" /><button className="botao botao-acao max-sm:w-full" onClick={() => setCreating(true)}><Plus />Novo pedido</button></PageHeader>
-      <Tabs label="Situação" value={view} onChange={v => set({ v: v === 'active' ? null : v, f: null, p: null })} options={[{ id: 'active', name: 'Em produção' }, { id: 'quote', name: 'Orçamentos' }, { id: 'delivered', name: 'Entregues' }, { id: 'lost', name: 'Recusados' }, { id: 'archive', name: 'Arquivo' }].map(o => ({ ...o, count: list?.counts[o.id] ?? 0 }))} />
-      {view === 'active' && <div role="group" aria-label="Filtro" className="fila-abas mt-2">{FILTERS.map(([id, name]) => <button key={id} aria-pressed={filter === id} onClick={() => set({ f: id || null, p: null })} className="min-h-8 whitespace-nowrap rounded-full border border-linha px-3 text-sm text-cinza hover:border-campo aria-pressed:border-acao aria-pressed:bg-acao aria-pressed:text-na-acao max-md:min-h-10">{name}</button>)}</div>}
-      <div className="mt-3">
-        {error && !list ? <Failed error={error} retry={retry} /> : !list ? <Loading /> : !list.items.length
-          ? <Empty title={search ? `Nada encontrado para “${search}”` : filter ? 'Nenhum pedido nesta situação' : view === 'archive' ? 'O arquivo está vazio' : 'Nenhum pedido aqui'}>{search && <button className="botao botao-linha" onClick={() => set({ q: null })}>Limpar busca</button>}{!search && view === 'archive' && 'Pedidos entregues podem vir para cá quando a lista ficar grande. Eles continuam nos relatórios.'}</Empty>
-          : <div className={data ? '' : 'opacity-60'}>
-              <label className="flex min-h-11 items-center gap-1 text-cinza"><span className="grid size-11 place-items-center"><input type="checkbox" checked={all} onChange={() => setPicked(all ? new Set() : new Set(list.items.map(o => o.id)))} /></span>{ids.length ? `${ids.length} de ${list.total} marcados` : 'Marcar todos desta página'}</label>
-              <OrderList orders={list.items} picked={picked} onPick={pick} />
-              <Pages page={page} pages={list.pages} total={list.total} onPage={n => { set({ p: n > 1 ? String(n) : null }); scrollTo(0, 0) }} one="pedido" more="pedidos" />
-            </div>}
+      <div className={`mb-3 flex flex-wrap items-center gap-2 ${selection.on ? 'md:hidden' : ''}`}>
+        <Tabs label="Mostrar" value={view === 'lost' ? 'quote' : view} onChange={v => set({ v: v === 'active' ? null : v, f: null, p: null, o: null, d: null })} options={VIEWS.map(([id, name]) => ({ id, name, count: list?.counts[id] ?? 0 }))} />
+        <span className="flex items-center gap-2 md:ml-auto max-md:w-full">
+          {view === 'active' && <select aria-label="Filtro" className="campo filtro" data-ligado={!!filter || undefined} value={filter} onChange={e => set({ f: e.target.value || null, p: null })}>{FILTERS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>}
+          {(view === 'quote' || view === 'lost') && <select aria-label="Filtro" className="campo filtro" value={view} onChange={e => set({ v: e.target.value, p: null })}><option value="quote">Esperando resposta</option><option value="lost">Recusados</option></select>}
+          <button className="botao botao-linha max-md:hidden" onClick={e => setPanel(e.currentTarget)}><Columns3 />Colunas</button>
+          <SelectButton selection={selection} />
+        </span>
       </div>
-      {ids.length > 0 && <div role="toolbar" aria-label="Ações para os marcados" className="fixed inset-x-3 bottom-20 z-10 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-1 overflow-x-auto rounded-xl border border-borda bg-cartao p-1.5 shadow-xl lg:bottom-5">
-        <span className="num whitespace-nowrap px-2 font-semibold">{names}</span>
-        {view === 'active' && <button className="botao botao-leve" onClick={async () => { if (await setPinned(ids, true)) setPicked(new Set()) }}><Pin />Passar na frente</button>}
-        {(view === 'active' || view === 'quote') && <button className="botao botao-leve" onClick={() => setMoving(true)}><CalendarDays />Mudar entrega</button>}
-        {view === 'archive' ? <button className="botao botao-leve" onClick={() => attempt(async () => { await send('POST', '/shelf/restore', { items: ids.map(id => ({ type: 'order', id })) }); setPicked(new Set()); notify('Pedidos restaurados') })}>Restaurar</button> : view !== 'active' && <button className="botao botao-leve" onClick={() => shelve('archive')}><Archive />Arquivar</button>}
-        <button className="botao botao-leve text-ruim" onClick={() => shelve('trash')}><Trash2 />Excluir</button>
-        <button className="icone" aria-label="Desmarcar" onClick={() => setPicked(new Set())}><X /></button>
-      </div>}
+      {selection.on && <div className="mb-3"><BulkBar selection={selection} all={ids} type="order" one="pedido" more="pedidos" before={before} archived={view === 'archive'}>
+        {view === 'active' && <button className="botao botao-leve" disabled={!chosen.length} onClick={async () => { if (await setPinned(selection.ids, true)) clear() }}><Pin />Passar na frente</button>}
+        {(view === 'active' || view === 'quote') && <button className="botao botao-leve" disabled={!chosen.length} onClick={() => setMoving(true)}><CalendarDays />Mudar entrega</button>}
+        {view === 'archive' && <button className="botao botao-leve" disabled={!chosen.length} onClick={() => attempt(async () => { await send('POST', '/shelf/restore', { items: selection.ids.map(id => ({ type: 'order', id })) }); clear(); notify('Pedidos de volta na lista') })}><Undo2 />Tirar do arquivo</button>}
+      </BulkBar></div>}
+      {error && !list ? <Failed error={error} retry={retry} /> : !list || !workspace || !stages ? <Loading /> : !items.length
+        ? <Empty title={search ? `Nada encontrado para “${search}”` : filter ? 'Nenhum pedido nesta situação' : view === 'archive' ? 'O arquivo está vazio' : 'Nenhum pedido aqui'}>{(search || filter) && <button className="botao botao-linha" onClick={() => set({ q: null, f: null })}>Mostrar todos</button>}{!search && view === 'archive' && 'Pedidos arquivados saem das listas e continuam nos relatórios.'}</Empty>
+        : <div className={data ? '' : 'opacity-60'}>
+            <div className="max-md:hidden"><OrderGrid key={path} orders={items} view={view} workspace={workspace} stages={stages} selection={selection} sort={sort} desc={desc} sums={list.sums} total={list.total} onSort={(o, d) => set({ o: o || null, d: d ? '1' : null, p: null })} onSaveWorkspace={save} onNewColumn={() => setColumn('new')} onEditColumn={setColumn} onRemoveColumn={c => save(withoutColumn(workspace, c.key), `Coluna ${c.name} excluída`)} /></div>
+            <div className="md:hidden"><OrderList orders={items} selection={selection} /></div>
+            {list.pages > 1 ? <div className="mt-3"><Pages page={page} pages={list.pages} total={list.total} onPage={n => { set({ p: n > 1 ? String(n) : null }); scrollTo(0, 0) }} one="pedido" more="pedidos" /></div> : <p className="border-t border-linha pt-3 text-cinza md:hidden">{many(list.total, 'pedido', 'pedidos')}</p>}
+          </div>}
+      {panel && <ColumnsPanel anchor={panel} onClose={() => setPanel(null)} onNew={() => setColumn('new')} />}
+      {column && workspace && <ColumnForm workspace={workspace} column={column === 'new' ? undefined : column} onClose={() => setColumn(null)} />}
       {creating && <OrderForm onClose={() => setCreating(false)} onSaved={id => { setCreating(false); sheet.open('pedido', id) }} />}
-      {moving && <MoveDate ids={ids} onClose={() => setMoving(false)} onDone={() => setPicked(new Set())} />}
+      {moving && <MoveDate ids={selection.ids} onClose={() => setMoving(false)} onDone={clear} />}
     </>
   )
 }
@@ -65,10 +75,8 @@ export function Orders() {
 function MoveDate({ ids, onClose, onDone }: { ids: number[]; onClose: () => void; onDone: () => void }) {
   const [day, setDay] = useState('')
   return <FormModal title={`Mudar a entrega de ${many(ids.length, 'pedido', 'pedidos')}`} save="Mudar" onClose={onClose} onSave={async () => {
-    const before = await send<{ id: number; due_date: string | null }[]>('POST', '/orders/bulk', { ids, due_date: day })
+    const before = await send<unknown[]>('POST', '/orders/cells', { changes: ids.map(id => ({ id, due_date: day })) })
     onDone()
-    const groups = new Map<string, number[]>()
-    for (const b of before) if (b.due_date) groups.set(b.due_date, [...(groups.get(b.due_date) ?? []), b.id])
-    notify(`Entrega mudou para ${shortDay(day)}`, async () => { for (const [due_date, list] of groups) await send('POST', '/orders/bulk', { ids: list, due_date }) })
+    notify(`Entrega mudou para ${shortDay(day)}`, before.length ? () => send('POST', '/orders/cells', { changes: before }) : undefined)
   }}><Field label="Nova data"><input required type="date" className="campo" value={day} onChange={e => setDay(e.target.value)} /></Field></FormModal>
 }

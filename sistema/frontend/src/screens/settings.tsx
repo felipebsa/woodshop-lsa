@@ -1,8 +1,9 @@
 import { ArrowDown, ArrowUp, Monitor, Moon, Plus, Sun, Trash2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { complain, confirm, Failed, Field, FormModal, Loading, notify, NumberInput, PageHeader } from '@/components/ui'
+import { complain, confirm, Failed, Field, FormModal, Loading, notify, NumberInput, PageHeader, Tabs } from '@/components/ui'
 import { attempt } from '@/lib/actions'
 import { forgetAll, refresh, send, useGet } from '@/lib/api'
+import { useParams } from '@/lib/nav'
 import { useSession } from '@/lib/session'
 import type { Preferences, Settings as Data, Stage, User } from '@/lib/types'
 
@@ -30,18 +31,22 @@ export function PasswordForm({ onClose }: { onClose: () => void }) {
 
 export function SettingsScreen() {
   const { data, error, retry } = useGet<Data>('/settings')
+  const { get, set } = useParams(), tab = get('v') || 'voce'
   const [password, setPassword] = useState(false)
   if (error) return <Failed error={error} retry={retry} />
   if (!data) return <><PageHeader title="Configurações" /><Loading /></>
   return (
     <>
       <PageHeader title="Configurações" />
-      <Box title="Aparência" text="Vale só para este aparelho."><Appearance /></Box>
-      <Box title="Equipe" text="Quem é da oficina vê a fila, os materiais e as sobras. Valores, clientes e relatórios ficam com a gestão."><Team /></Box>
-      <Box title="Etapas da oficina" text="As horas por dia são quanto a equipe toda dá conta em cada etapa. A previsão de entrega sai daqui."><Stages stages={data.stages} /></Box>
-      <PreferencesForm key={JSON.stringify(data.preferences)} saved={data.preferences} />
-      <Box title="Sua conta"><button className="botao botao-linha" onClick={() => setPassword(true)}>Trocar senha</button></Box>
-      {data.demo && <Box title="Dados de exemplo" text="Este sistema está em modo de demonstração."><button className="botao botao-linha" onClick={async () => { if (await confirm({ title: 'Voltar aos dados de exemplo?', text: 'Tudo o que foi cadastrado ou mudado aqui será apagado.', yes: 'Voltar ao começo', bad: true })) attempt(async () => { await send('POST', '/demo/reset'); forgetAll(); location.assign('/') }) }}>Voltar ao começo</button></Box>}
+      <Tabs label="Assunto" value={tab} onChange={v => set({ v: v === 'voce' ? null : v })} options={[{ id: 'voce', name: 'Você' }, { id: 'equipe', name: 'Equipe' }, { id: 'oficina', name: 'Oficina' }, { id: 'precos', name: 'Preços' }, { id: 'mensagens', name: 'Mensagens' }]} />
+      <div className="mt-3">
+        {tab === 'voce' && <><Box title="Aparência" text="Vale só para este aparelho."><Appearance /></Box>
+          <Box title="Sua conta"><button className="botao botao-linha" onClick={() => setPassword(true)}>Trocar senha</button></Box>
+          {data.demo && <Box title="Dados de exemplo" text="Este sistema está em modo de demonstração."><button className="botao botao-linha" onClick={async () => { if (await confirm({ title: 'Voltar aos dados de exemplo?', text: 'Tudo o que foi cadastrado ou mudado aqui será apagado.', yes: 'Voltar ao começo', bad: true })) attempt(async () => { await send('POST', '/demo/reset'); forgetAll(); location.assign('/') }) }}>Voltar ao começo</button></Box>}</>}
+        {tab === 'equipe' && <Box title="Equipe" text="Gestão vê tudo. Oficina vê a fila, os materiais, as sobras e os recados, sem valores."><Team /></Box>}
+        {tab === 'oficina' && <Box title="Etapas" text="São as colunas do quadro. As horas por dia são quanto a equipe toda dá conta em cada uma, e a previsão de entrega sai daqui."><Stages stages={data.stages} /></Box>}
+        {['oficina', 'precos', 'mensagens'].includes(tab) && <PreferencesForm key={tab + JSON.stringify(data.preferences)} saved={data.preferences} part={tab} />}
+      </div>
       {password && <PasswordForm onClose={() => setPassword(false)} />}
     </>
   )
@@ -75,29 +80,29 @@ function Stages({ stages }: { stages: Stage[] }) {
   return (
     <form onSubmit={save}>
       <ul className="space-y-3">{list.map((s, n) => <li key={s.key} className="flex flex-wrap items-center gap-2"><input required maxLength={40} aria-label="Nome da etapa" className="campo min-w-0 flex-1 basis-36" value={s.name} onChange={e => edit(n, { name: e.target.value })} /><NumberInput className="w-32" label={`Horas por dia de ${s.name}`} suffix="h/dia" value={s.hours_per_day} onChange={v => edit(n, { hours_per_day: v })} />
-        <span className="flex"><button type="button" className="icone" aria-label={`Subir ${s.name}`} disabled={!n} onClick={() => swap(n, n - 1)}><ArrowUp /></button><button type="button" className="icone" aria-label={`Descer ${s.name}`} disabled={n === list.length - 1} onClick={() => swap(n, n + 1)}><ArrowDown /></button><button type="button" className="icone" aria-label={`Tirar ${s.name}`} disabled={list.length === 1} onClick={() => setList(list.filter((_, i) => i !== n))}><Trash2 /></button></span>
-        <label className="flex basis-full items-center gap-2 text-cinza"><input type="checkbox" checked={s.is_delivery} onChange={e => edit(n, { is_delivery: e.target.checked })} />Terminar esta etapa entrega o pedido</label></li>)}</ul>
+        <span className="flex"><button type="button" className="icone" aria-label={`Subir ${s.name}`} disabled={!n} onClick={() => swap(n, n - 1)}><ArrowUp /></button><button type="button" className="icone" aria-label={`Descer ${s.name}`} disabled={n === list.length - 1} onClick={() => swap(n, n + 1)}><ArrowDown /></button><button type="button" className="icone" aria-label={`Tirar ${s.name}`} disabled={list.length === 1} onClick={() => setList(list.filter((_, i) => i !== n))}><Trash2 /></button></span></li>)}</ul>
+      <Field label="Qual etapa entrega o pedido" hint="Quando ela termina, o pedido vai sozinho para Entregues." className="mt-5"><select className="campo" value={list.findIndex(s => s.is_delivery)} onChange={e => setList(list.map((s, n) => ({ ...s, is_delivery: n === Number(e.target.value) })))}><option value={-1}>Nenhuma, eu marco quando entregar</option>{list.map((s, n) => <option key={s.key} value={n}>{s.name}</option>)}</select></Field>
       <div className="mt-4 flex flex-wrap gap-2"><button type="button" className="botao botao-linha" onClick={() => setList([...list, { id: null, key: -Date.now(), name: '', hours_per_day: 8, is_delivery: false }])}><Plus />Nova etapa</button>{changed && <><button className="botao botao-acao">Salvar etapas</button><button type="button" className="botao botao-leve" onClick={() => refresh().then(() => setList(stages.map(s => ({ ...s, key: s.id }))))}>Descartar</button></>}</div>
     </form>
   )
 }
 
-function PreferencesForm({ saved }: { saved: Preferences }) {
+function PreferencesForm({ saved, part }: { saved: Preferences; part: string }) {
   const [p, setP] = useState<Preferences>(() => ({ ...saved, hour_price: Number(saved.hour_price), services: saved.services.map(s => ({ ...s, price: Number(s.price) })), work_days: [...saved.work_days].sort() }))
   const [touched, setTouched] = useState(false)
   const set = (c: Partial<Preferences>) => { setTouched(true); setP({ ...p, ...c }) }
-  async function save(e: FormEvent) { e.preventDefault(); try { await send('PUT', '/settings', { ...p, prices_are_examples: false }); notify('Configurações salvas') } catch (err) { complain(err) } }
+  async function save(e: FormEvent) { e.preventDefault(); try { await send('PUT', '/settings', { ...p, prices_are_examples: p.prices_are_examples && part !== 'precos' }); notify('Configurações salvas') } catch (err) { complain(err) } }
   const service = (n: number, c: object) => set({ services: p.services.map((s, i) => i === n ? { ...s, ...c } : s) })
   return (
     <form onSubmit={save}>
-      <Box title="Dias de trabalho" text="A previsão pula os dias em que a oficina não abre."><div role="group" aria-label="Dias de trabalho" className="flex flex-wrap gap-2">{['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map((d, n) => <button key={d} type="button" aria-pressed={p.work_days.includes(n)} onClick={() => { const days = p.work_days.includes(n) ? p.work_days.filter(x => x !== n) : [...p.work_days, n].sort(); if (days.length) set({ work_days: days }) }} className="min-h-11 min-w-13 rounded-lg border border-borda px-3 text-cinza aria-pressed:border-acao aria-pressed:bg-acao aria-pressed:font-semibold aria-pressed:text-na-acao">{d}</button>)}</div></Box>
-      <Box title="Como calcular o preço" text={saved.prices_are_examples ? 'Estes números são exemplos. Coloque os de vocês e salve.' : 'Entram na conta do preço sugerido. O preço final é sempre de quem faz o orçamento.'}>
+      {part === 'oficina' && <Box title="Dias de trabalho" text="A previsão pula os dias em que a oficina não abre."><div role="group" aria-label="Dias de trabalho" className="flex flex-wrap gap-2">{['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map((d, n) => <button key={d} type="button" aria-pressed={p.work_days.includes(n)} onClick={() => { const days = p.work_days.includes(n) ? p.work_days.filter(x => x !== n) : [...p.work_days, n].sort(); if (days.length) set({ work_days: days }) }} className="min-h-11 min-w-13 rounded-lg border border-borda px-3 text-cinza aria-pressed:border-acao aria-pressed:bg-acao aria-pressed:font-semibold aria-pressed:text-na-acao">{d}</button>)}</div></Box>}
+      {part === 'precos' && <Box title="Como calcular o preço" text={saved.prices_are_examples ? 'Estes números são exemplos. Coloque os de vocês e salve.' : 'Entram na conta do preço sugerido. O preço final é sempre de quem faz o orçamento.'}>
         <div className="grid gap-4 sm:grid-cols-3"><Field label="Hora de trabalho"><NumberInput prefix="R$" value={Number(p.hour_price)} onChange={hour_price => set({ hour_price })} /></Field><Field label="Margem de lucro"><NumberInput suffix="%" value={p.margin} onChange={n => set({ margin: Math.min(80, Math.max(0, Math.round(n))) })} /></Field><Field label="Perda de material"><NumberInput suffix="%" value={p.waste} onChange={n => set({ waste: Math.min(60, Math.max(0, Math.round(n))) })} /></Field></div>
         <h3 className="mb-2 mt-6 font-semibold">Tabela de serviços avulsos</h3>
-        <ul className="space-y-2">{p.services.map((s, n) => <li key={n} className="flex items-center gap-2"><input required aria-label="Serviço" maxLength={60} className="campo min-w-0 flex-1" value={s.name} onChange={e => service(n, { name: e.target.value })} /><NumberInput className="w-28" prefix="R$" label={`Preço de ${s.name}`} value={Number(s.price)} onChange={price => service(n, { price })} /><input required aria-label="Cobrado por" maxLength={20} className="campo w-24" value={s.unit} onChange={e => service(n, { unit: e.target.value })} /><button type="button" className="icone" aria-label={`Tirar ${s.name}`} onClick={() => set({ services: p.services.filter((_, i) => i !== n) })}><Trash2 /></button></li>)}</ul>
+        <ul className="space-y-2">{p.services.map((s, n) => <li key={n} className="flex flex-wrap items-center gap-2 max-sm:pb-3"><input required aria-label="Serviço" maxLength={60} className="campo min-w-0 flex-1 max-sm:basis-full" value={s.name} onChange={e => service(n, { name: e.target.value })} /><NumberInput className="w-28" prefix="R$" label={`Preço de ${s.name}`} value={Number(s.price)} onChange={price => service(n, { price })} /><input required aria-label="Cobrado por" maxLength={20} className="campo w-24" value={s.unit} onChange={e => service(n, { unit: e.target.value })} /><button type="button" className="icone" aria-label={`Tirar ${s.name}`} onClick={() => set({ services: p.services.filter((_, i) => i !== n) })}><Trash2 /></button></li>)}</ul>
         <button type="button" className="botao botao-linha mt-3" onClick={() => set({ services: [...p.services, { name: '', unit: 'chapa', price: 0 }] })}><Plus />Novo serviço</button>
-      </Box>
-      <Box title="Mensagens do WhatsApp" text="O sistema troca {cliente}, {pedido}, {valor}, {entrega} e {link} pelos dados do pedido."><div className="space-y-4"><Field label="Enviar orçamento"><textarea maxLength={600} className="campo" value={p.message_quote} onChange={e => set({ message_quote: e.target.value })} /></Field><Field label="Pedido pronto"><textarea maxLength={600} className="campo" value={p.message_ready} onChange={e => set({ message_ready: e.target.value })} /></Field><Field label="Link para acompanhar"><textarea maxLength={600} className="campo" value={p.message_track} onChange={e => set({ message_track: e.target.value })} /></Field></div></Box>
+      </Box>}
+      {part === 'mensagens' && <Box title="Mensagens do WhatsApp" text="O sistema troca {cliente}, {pedido}, {valor}, {entrega} e {link} pelos dados do pedido."><div className="space-y-4"><Field label="Enviar orçamento"><textarea maxLength={600} className="campo" value={p.message_quote} onChange={e => set({ message_quote: e.target.value })} /></Field><Field label="Pedido pronto"><textarea maxLength={600} className="campo" value={p.message_ready} onChange={e => set({ message_ready: e.target.value })} /></Field><Field label="Link para acompanhar"><textarea maxLength={600} className="campo" value={p.message_track} onChange={e => set({ message_track: e.target.value })} /></Field></div></Box>}
       {touched && <div className="sticky bottom-20 z-10 mx-auto flex w-fit gap-2 rounded-xl border border-borda bg-cartao p-1.5 shadow-xl lg:bottom-5"><button type="button" className="botao botao-leve" onClick={() => { setP({ ...saved, hour_price: Number(saved.hour_price), services: saved.services.map(s => ({ ...s, price: Number(s.price) })) }); setTouched(false) }}>Descartar</button><button className="botao botao-acao">Salvar mudanças</button></div>}
     </form>
   )

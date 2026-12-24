@@ -1,6 +1,7 @@
 // O que se faz com um pedido, igual em todas as telas: sempre com aviso e, quando dá, com Desfazer.
 import { complain, confirm, notify } from '@/components/ui'
 import { ApiError, send } from './api'
+import { near } from './format'
 import type { Card, OrderSheet } from './types'
 
 type Item = { type: 'order' | 'customer' | 'material' | 'offcut' | 'payment' | 'file'; id: number }
@@ -30,6 +31,11 @@ export const finishStage = (o: Card) => attempt(async () => {
 })
 export const moveTo = (o: Card, stage: { id: number; name: string } | null) => attempt(async () => {
   if (await withForce(`/orders/${o.id}/move`, { stage_id: stage?.id ?? null }, true)) notify(`${o.title}: ${stage ? stage.name.toLowerCase() : 'pronto'}`, undoStep(o.id))
+})
+/** Muda a entrega de um pedido. O que volta da API é como estava: serve para o Desfazer. */
+export const setDue = (o: Card, day: string) => attempt(async () => {
+  const before = await send<unknown[]>('POST', '/orders/cells', { changes: [{ id: o.id, due_date: day }] })
+  notify(`${o.title}: entrega ${near(day)}`, before.length ? () => send('POST', '/orders/cells', { changes: before }) : undefined)
 })
 export const undoLast = (o: Card) => attempt(async () => { await undoStep(o.id)(); notify('Último passo desfeito') })
 

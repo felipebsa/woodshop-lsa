@@ -158,12 +158,12 @@ function Form({ order, customer, onSaved, settings, customers, materials }: { or
         </section>
 
         <details open={!!(d.notes || d.external_ref) || undefined}>
-          <summary className="secao min-h-10 py-2">Endereço, observações e número do CorteCloud</summary>
+          <summary className="secao min-h-10 py-2">Mais detalhes</summary>
           <div className="mt-2 grid gap-4 sm:grid-cols-2">
             <Field label="Endereço da entrega" className="sm:col-span-2"><input className="campo" maxLength={250} value={d.address} onChange={e => change({ address: e.target.value })} /></Field>
             <Field label="Por onde chegou"><select className="campo" value={d.source} onChange={e => change({ source: e.target.value })}>{Object.entries(SOURCES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
             <Field label="Número no CorteCloud"><input className="campo" value={d.external_ref} maxLength={40} onChange={e => change({ external_ref: e.target.value })} /></Field>
-            <Field label="Observações para a oficina" hint="Os funcionários leem isto." className="sm:col-span-2"><textarea className="campo" value={d.notes} maxLength={2000} onChange={e => change({ notes: e.target.value })} /></Field>
+            <Field label="Sobre o móvel" hint="A oficina lê isto na ficha." className="sm:col-span-2"><textarea className="campo" value={d.notes} maxLength={2000} onChange={e => change({ notes: e.target.value })} /></Field>
           </div>
         </details>
       </div>

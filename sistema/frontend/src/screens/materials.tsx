@@ -2,6 +2,7 @@ import { Archive, Check, Ellipsis, Pencil, Plus, Trash2, TriangleAlert } from 'l
 import { useState } from 'react'
 import { Swatch } from '@/components/bits'
 import { IssueForm } from '@/components/order-sheet'
+import { BulkBar, SelectButton, Tick, useSelection } from '@/components/select'
 import { Combo, Empty, Failed, Field, FormModal, Loading, Menu, Modal, notify, NumberInput, PageHeader, SearchInput, Tabs } from '@/components/ui'
 import { attempt, put } from '@/lib/actions'
 import { send, useGet } from '@/lib/api'
@@ -20,7 +21,7 @@ export function Materials() {
     <>
       <PageHeader title="Materiais">{view !== 'sobras' && <SearchInput value={search} onChange={q => set({ q })} placeholder="Buscar material" />}{view === 'sobras' ? <button className="botao botao-acao max-sm:w-full" onClick={() => setCutting(true)}><Plus />Guardar sobra</button> : boss && <button className="botao botao-acao max-sm:w-full" onClick={() => setCreating(true)}><Plus />Novo material</button>}</PageHeader>
       <Tabs label="Materiais" value={view} onChange={v => set({ v: v === 'estoque' ? null : v, c: null, q: null })} options={[{ id: 'estoque', name: 'Estoque' }, { id: 'sobras', name: 'Sobras de chapa' }, ...(boss ? [{ id: 'arquivo', name: 'Arquivo' }] : [])]} />
-      <div className="mt-4">{view === 'sobras' ? <Offcuts /> : <Stock archived={view === 'arquivo'} search={search} />}</div>
+      <div className="mt-4">{view === 'sobras' ? <Offcuts /> : <Stock key={view} archived={view === 'arquivo'} search={search} />}</div>
       {creating && <MaterialForm onClose={() => setCreating(false)} />}
       {cutting && <OffcutForm onClose={() => setCutting(false)} />}
     </>
@@ -30,6 +31,7 @@ export function Materials() {
 function Stock({ archived, search }: { archived: boolean; search: string }) {
   const { get, set } = useParams(), sheet = useSheet()
   const boss = useSession().user.role === 'manager'
+  const selection = useSelection()
   const { data, error, retry } = useGet<Material[]>(`/materials${archived ? '?archived=true' : ''}`)
   if (error) return <Failed error={error} retry={retry} />
   if (!data) return <Loading />
@@ -38,11 +40,12 @@ function Stock({ archived, search }: { archived: boolean; search: string }) {
   if (!data.length) return <Empty title={archived ? 'O arquivo está vazio' : 'Nenhum material cadastrado'}>{!archived && 'Cadastre as chapas e fitas que vocês mais usam, com a quantidade de hoje.'}</Empty>
   return (
     <>
-      {present.length > 1 && <div role="group" aria-label="Tipo" className="fila-abas mb-2">{['', ...present].map(c => <button key={c} aria-pressed={category === c} onClick={() => set({ c: c || null })} className="min-h-8 whitespace-nowrap rounded-full border border-linha px-3 text-sm text-cinza hover:border-campo aria-pressed:border-acao aria-pressed:bg-acao aria-pressed:text-na-acao max-md:min-h-10">{c ? CATEGORIES[c] : 'Todos'}</button>)}</div>}
-      <div className="hidden gap-4 py-2 text-sm text-cinza md:grid md:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_6rem]"><span>Material</span><span>No estoque</span><span>Separado para pedidos</span><span>A caminho</span><span className="text-right">{boss && 'Preço'}</span></div>
+      <div className={`mb-3 flex flex-wrap items-center gap-2 ${selection.on ? 'md:hidden' : ''}`}>{present.length > 1 && <select aria-label="Tipo" className="campo filtro" data-ligado={!!category || undefined} value={category} onChange={e => set({ c: e.target.value || null })}><option value="">Todos os tipos</option>{present.map(c => <option key={c} value={c}>{CATEGORIES[c]}</option>)}</select>}{boss && <SelectButton selection={selection} />}</div>
+      {selection.on && <BulkBar selection={selection} all={found.map(m => m.id)} type="material" one="material" more="materiais" archived={archived} />}
+      <div className="hidden gap-4 py-2 text-cinza md:grid md:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_6rem]"><span>Material</span><span>No estoque</span><span>Separado para pedidos</span><span>A caminho</span><span className="text-right">{boss && 'Preço'}</span></div>
       <ul>{found.map(m => {
         const free = m.stock - (m.reserved ?? 0), short = (m.to_buy ?? 0) > 0
-        return <li key={m.id}><button onClick={() => sheet.open('material', m.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-linha py-3 text-left hover:bg-lado md:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_6rem]">
+        return <li key={m.id} className={`flex items-center border-t border-linha ${selection.picked.has(m.id) ? 'bg-suave' : 'hover:bg-lado'}`}>{selection.on && <Tick id={m.id} name={m.name} selection={selection} all={found.map(x => x.id)} />}<button onClick={() => sheet.open('material', m.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 text-left md:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_6rem]">
           <span className="flex min-w-0 items-center gap-3"><Swatch color={m.color} /><span className="min-w-0"><span className="block truncate font-semibold">{m.name}</span><span className={`block text-sm ${short ? 'font-medium text-alerta' : 'text-cinza'}`}>{short ? `Comprar ${withUnit(m.to_buy!, m.unit)}` : m.place || CATEGORIES[m.category]}</span></span></span>
           <span className="num font-semibold max-md:text-right">{withUnit(m.stock, m.unit)}{!!m.reserved && <span className="block text-sm font-normal text-cinza md:hidden">{withUnit(Math.max(0, free), m.unit)} livres</span>}</span>
           <span className="num text-cinza max-md:hidden">{m.reserved ? withUnit(m.reserved, m.unit) : ''}</span><span className="num text-cinza max-md:hidden">{m.coming ? withUnit(m.coming, m.unit) : ''}</span><span className="num text-right max-md:hidden">{m.price !== undefined && money(m.price)}</span>
