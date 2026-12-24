@@ -6,6 +6,8 @@ Website and management system demo for LSA, a custom furniture shop. A quote req
 
 Built with Astro and Tailwind CSS. The board animation was rendered in Blender and plays frame by frame as you scroll.
 
+**Demo:** [website](https://felipebsa.com.br/clientes/lsa/) and [system](https://felipebsa.com.br/clientes/lsa-sistema/), in the copy that lives in [felipebsa-site](https://github.com/felipebsa/felipebsa-site). It may be behind this code.
+
 ## Run it on your computer
 
 You need Node.js 22 or newer.
@@ -28,6 +30,10 @@ npm run build    # builds the site into dist/
 It is a demo. Customers and values are made up, everything is stored in the browser and there is no login. Real use needs a backend, a database and passwords.
 
 The photos come from the shop's Instagram.
+
+## Publishing on Netlify
+
+Add new site, then Import an existing project, and pick this repository. `netlify.toml` already says how to build it.
 
 ## Publishing on Railway
 
