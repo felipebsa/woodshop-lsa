@@ -1,0 +1,36 @@
+# Só para testar no próprio computador, com dados inventados. Sobe o banco, o sistema e o site.
+services:
+  banco:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: lsa
+    ports: ["127.0.0.1:5435:5432"]
+    volumes: ["dados:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lsa"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  sistema:
+    build: .
+    depends_on:
+      banco: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@banco:5432/lsa
+      SECRET_KEY: ${SECRET_KEY:-somente-para-teste-local-nunca-em-producao}
+      DEMO: "true"
+      SITE_URL: http://localhost:4330
+    ports: ["4340:4340"]
+
+  site:
+    build:
+      context: ..
+      args:
+        PUBLIC_SISTEMA_URL: http://localhost:4340
+    ports: ["4330:8080"]
+
+volumes:
+  dados:
