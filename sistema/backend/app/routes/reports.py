@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Depends, Query, Response
 from openpyxl import Workbook
 from openpyxl.styles import Font
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.clock import local_day, now, today
@@ -13,6 +13,7 @@ from app.core.plan_data import CARD, load_plan
 from app.core.preferences import read_settings
 from app.core.present import STATUS_NAMES, costs, issue_view, order_card
 from app.core.security import manager
+from app.core.workspace import read_workspace
 from app.database import get_db
 from app.models import Customer, Issue, Material, Order, OrderStatus, Payment, User
 
@@ -35,6 +36,7 @@ def overview(_: User = Depends(manager), db: Session = Depends(get_db)):
         "to_buy": [{"id": l.material.id, "name": l.material.name, "unit": l.material.unit, "color": l.material.color, "quantity": float(l.for_orders), "buy_by": l.buy_by, "orders": len(l.orders)} for l in plan.to_buy if l.for_orders],
         "quiet_quotes": [order_card(o, None, True) for o in quotes],
         "owing": [order_card(o, None, True) for o in owing[:50]],
+        "quotes": db.execute(select(func.count(Order.id)).where(Order.status == OrderStatus.QUOTE, Order.shelf.is_(None))).scalar_one(),
         "to_receive": float(sum(max(0, i.order.price - i.order.paid) for i in plan.queue) + sum(o.price - o.paid for o in owing)),
     }
 
@@ -138,10 +140,17 @@ def export(_: User = Depends(manager), db: Session = Depends(get_db)):
             ws.column_dimensions[column[0].column_letter].width = min(45, max(len(str(c.value or "")) for c in column) + 3)
         ws.freeze_panes = "A2"
 
+    columns = read_workspace(db).columns
+
+    def own(column, value):
+        if column.type == "check":
+            return "sim" if value else ""
+        return date.fromisoformat(value) if column.type == "date" and isinstance(value, str) else value
+
     orders = db.execute(select(Order).where(Order.shelf.is_distinct_from("trash")).options(*CARD).order_by(Order.id)).scalars().all()
-    tab("Pedidos", ["Nº", "Cliente", "Pedido", "Situação", "Etapa atual", "Entrega", "Entregue em", "Valor", "Recebido", "Falta receber", "Nº no CorteCloud"], [
+    tab("Pedidos", ["Nº", "Cliente", "Pedido", "Situação", "Etapa atual", "Entrega", "Entregue em", "Valor", "Recebido", "Falta receber", "Nº no CorteCloud", *(c.name for c in columns)], [
         [o.id, o.customer.name, o.title, STATUS_NAMES[o.status], next((s.stage.name for s in o.stages if not s.finished_at), "") if o.status == OrderStatus.ACTIVE else "", o.due_date,
-         local_day(o.delivered_at) if o.delivered_at else None, float(o.price), float(o.paid), float(o.price - o.paid), o.external_ref] for o in orders], first=True)
+         local_day(o.delivered_at) if o.delivered_at else None, float(o.price), float(o.paid), float(o.price - o.paid), o.external_ref, *(own(c, o.custom.get(c.key)) for c in columns)] for o in orders], first=True)
     tab("Materiais", ["Material", "Estoque", "Unidade", "Mínimo", "Preço", "Fornecedor", "Onde fica"], [
         [m.name, float(m.stock), m.unit, float(m.min_stock), float(m.price), m.supplier, m.place] for m in db.execute(select(Material).where(Material.shelf.is_distinct_from("trash")).order_by(Material.name)).scalars()])
     tab("Clientes", ["Nome", "Tipo", "Telefone", "Endereço", "Observações"], [

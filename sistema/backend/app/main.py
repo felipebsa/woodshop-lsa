@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import DataError, IntegrityError
 
 from app.core.setup import prepare
-from app.routes import auth, customers, files, materials, orders, production, public, reports, settings, shelf
+from app.routes import auth, customers, files, materials, memos, orders, production, public, reports, settings, shelf
 
 STATIC = Path(__file__).parent.parent / "static"
 MAX_BODY = 9 * 1024 * 1024  # um arquivo de 8 MB e o que o envolve no envio
@@ -22,7 +22,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 api = APIRouter(prefix="/api")
-for module in (auth, public, production, orders, materials, customers, files, shelf, settings, reports):
+for module in (auth, public, production, orders, memos, materials, customers, files, shelf, settings, reports):
     api.include_router(module.router)
 
 

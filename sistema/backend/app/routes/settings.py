@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import DEMO
 from app.core.preferences import Preferences, read_settings, save_settings
 from app.core.security import manager
+from app.core.workspace import Workspace, read_workspace, save_workspace
 from app.database import get_db, one_at_a_time
 from app.models import Order, OrderStage, OrderStatus, Stage, User
 from app.schemas.base import Id, Input, required
@@ -36,6 +37,18 @@ def save(data: Preferences, _: User = Depends(manager), db: Session = Depends(ge
     save_settings(db, data)
     db.commit()
     return read_settings(db)
+
+
+@router.get("/workspace")
+def workspace(_: User = Depends(manager), db: Session = Depends(get_db)):
+    return read_workspace(db)
+
+
+@router.put("/workspace")
+def change_workspace(data: Workspace, _: User = Depends(manager), db: Session = Depends(get_db)):
+    save_workspace(db, data)
+    db.commit()
+    return read_workspace(db)
 
 
 @router.put("/stages")

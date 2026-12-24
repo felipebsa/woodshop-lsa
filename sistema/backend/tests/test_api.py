@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.core.clock import today
 from app.main import app
-from app.routes import auth, customers, files, materials, orders, production, reports, settings, shelf as shelf_routes
+from app.routes import auth, customers, files, materials, memos, orders, production, reports, settings, shelf as shelf_routes
 from tests.conftest import PASSWORD, enter
 
 SOON, LATER = today() + timedelta(5), today() + timedelta(40)
@@ -15,13 +15,13 @@ JPEG = b"\xff\xd8\xff\xe0" + b"0" * 50
 
 def test_every_private_route_asks_for_login():
     client, checked = TestClient(app), 0
-    modules = (auth, customers, files, materials, orders, production, reports, settings, shelf_routes)
+    modules = (auth, customers, files, materials, memos, orders, production, reports, settings, shelf_routes)
     for route in [r for m in modules for r in m.router.routes]:
         if route.path in {"/login", "/logout", "/config"}:
             continue
         for method in route.methods - {"HEAD"}:
             path = "/api" + route.path.replace("{shelf}", "trash")
-            for name in ("order_id", "material_id", "customer_id", "purchase_id", "offcut_id", "issue_id", "file_id", "user_id"):
+            for name in ("order_id", "material_id", "customer_id", "purchase_id", "offcut_id", "issue_id", "file_id", "user_id", "memo_id"):
                 path = path.replace("{%s}" % name, "1")
             assert client.request(method, path).status_code == 401, (method, path)
             checked += 1
@@ -70,13 +70,13 @@ def test_worker_never_receives_money(boss, worker, make):
     m = make.material(stock=5)
     id = make.order(materials={m: 1})
     boss.post(f"/api/orders/{id}/payments", json={"amount": 300, "paid_on": str(today())})
-    for path in ("/api/queue", f"/api/orders/{id}", "/api/materials", f"/api/materials/{m}", "/api/offcuts", "/api/issues"):
+    for path in ("/api/queue", f"/api/orders/{id}", "/api/materials", f"/api/materials/{m}", "/api/offcuts", "/api/issues", "/api/memos"):
         r = worker.get(path)
         assert r.status_code == 200, path
         assert list(money_words(r.json())) == [], path
         assert "R$" not in r.text, path
     assert "R$" in boss.get(f"/api/orders/{id}").text
-    for path in ("/api/orders", "/api/overview", "/api/reports", "/api/export", "/api/customers", "/api/purchases", "/api/settings", "/api/search?q=a", "/api/team", "/api/shelf/trash"):
+    for path in ("/api/orders", "/api/overview", "/api/reports", "/api/export", "/api/customers", "/api/purchases", "/api/settings", "/api/workspace", "/api/search?q=a", "/api/team", "/api/shelf/trash"):
         assert worker.get(path).status_code == 403, path
 
 
@@ -147,7 +147,7 @@ def test_move_on_the_board_and_undo(boss, make, stage):
     assert boss.get(f"/api/materials/{m}").json()["stock"] == 1
     assert boss.post(f"/api/orders/{id}/undo").json()["current"]["name"] == "Corte"
     assert boss.get(f"/api/materials/{m}").json()["stock"] == 4
-    assert boss.post(f"/api/orders/{id}/move", json={"stage_id": stage["Fita"]}).status_code == 409
+    assert boss.post(f"/api/orders/{id}/move", json={"stage_id": 9999}).status_code == 409
 
 
 def payload(boss, id, **changes):
@@ -227,9 +227,13 @@ def test_purge_only_from_the_trash(boss, make):
     assert boss.get("/api/overview").status_code == 200
 
 
-def test_archive_refuses_what_is_in_production(boss, make):
+def test_archive_takes_an_active_order_out_of_the_queue(boss, make):
     id = make.order()
-    assert shelf(boss, "archive", ("order", id)).status_code == 409
+    customer = boss.get(f"/api/orders/{id}").json()["customer"]["id"]
+    assert shelf(boss, "archive", ("customer", customer)).status_code == 409
+    assert shelf(boss, "archive", ("order", id)).status_code == 200
+    assert boss.get("/api/queue").json()["items"] == []
+    assert shelf(boss, "restore", ("order", id)).status_code == 200
     boss.post(f"/api/orders/{id}/status", json={"status": "delivered"})
     assert shelf(boss, "archive", ("order", id)).status_code == 200
     assert boss.get("/api/orders?view=archive").json()["total"] == 1
@@ -297,6 +301,7 @@ def test_lists_search_filter_and_pages(boss, make):
         make.order(f"Móvel {n}", due=LATER)
     r = boss.get("/api/orders?view=active&page=2").json()
     assert r["total"] == 45 and len(r["items"]) == 5
+    assert r["sums"] == {"price": 45000, "paid": 0} == boss.get("/api/orders?view=all").json()["sums"]
     assert boss.get("/api/orders?view=active&search=móvel 44").json()["total"] == 1
     assert boss.get("/api/orders?view=all&search=100%").json()["total"] == 0
     assert boss.get("/api/search?q=%231").json()["orders"][0]["id"] == 1
@@ -328,3 +333,97 @@ def test_demo_fills_and_every_screen_answers(boss):
         assert boss.get(path).status_code == 200, path
     states = {i["state"] for i in boss.get("/api/queue").json()["items"]}
     assert {"doing", "ready", "waiting", "done"} <= states
+
+
+COLUMNS = [
+    {"key": "c_cor", "name": "Cor", "type": "choice", "options": ["Branco", "Freijó"], "workshop": True}, {"key": "c_n", "name": "Portas", "type": "number"},
+    {"key": "c_custo", "name": "Custo do vidro", "type": "money"}, {"key": "c_dia", "name": "Medição", "type": "date"}, {"key": "c_ok", "name": "Conferido", "type": "check"}, {"key": "c_obs", "name": "Obs", "type": "text"},
+]
+
+
+def cells(client, *changes):
+    return client.post("/api/orders/cells", json={"changes": list(changes)})
+
+
+def test_cells_edit_and_undo(boss, make):
+    a, b = make.order("Mesa", due=SOON), make.order("Banco", due=SOON)
+    assert boss.put("/api/workspace", json={"columns": COLUMNS}).status_code == 200
+    r = cells(boss, {"id": a, "price": 2500.5, "due_date": str(LATER), "custom": {"c_cor": "Freijó", "c_n": 3, "c_ok": True, "c_dia": str(SOON), "c_obs": " vidro "}}, {"id": b, "title": "Banco alto"})
+    assert r.status_code == 200
+    order = boss.get(f"/api/orders/{a}").json()
+    assert (order["price"], order["due_date"]) == (2500.5, str(LATER))
+    assert order["custom"] == {"c_cor": "Freijó", "c_n": 3, "c_ok": True, "c_dia": str(SOON), "c_obs": "vidro"}
+    assert cells(boss, *r.json()).status_code == 200  # desfazer é enviar de volta o que voltou
+    order = boss.get(f"/api/orders/{a}").json()
+    assert (order["price"], order["due_date"], order["custom"]) == (1000, str(SOON), {})
+    assert boss.get(f"/api/orders/{b}").json()["title"] == "Banco"
+
+
+@pytest.mark.parametrize("change", [{"custom": {"c_cor": "Roxo"}}, {"custom": {"c_n": "três"}}, {"custom": {"c_dia": "2026-13-01"}}, {"custom": {"c_dia": 5}}, {"custom": {"c_n": True}}, {"custom": {"c_nada": 1}}, {"custom": {"c_obs": "x" * 301}}, {"title": ""}, {"title": None}, {"price": -1}, {"price": None}])
+def test_bad_cells_change_nothing(boss, make, change):
+    a, b = make.order(), make.order()
+    boss.put("/api/workspace", json={"columns": COLUMNS})
+    assert cells(boss, {"id": a, "price": 7}, {"id": b, **change}).status_code in (409, 422)
+    assert boss.get(f"/api/orders/{a}").json()["price"] == 1000
+
+
+def test_own_columns_sort_export_and_stay_away_from_the_workshop(boss, worker, make):
+    boss.put("/api/workspace", json={"columns": COLUMNS})
+    ids = [make.order(f"Móvel {n}", due=LATER, approve=n % 2 == 0) for n in range(6)]
+    cells(boss, *({"id": id, "custom": {"c_n": n, "c_cor": "Branco", "c_custo": 9}} for id, n in zip(ids[:4], (10, 9, 2, 1))))
+    assert [o["id"] for o in boss.get("/api/orders?sort=c_n").json()["items"]] == [ids[2], ids[0], ids[4]]
+    assert [o["id"] for o in boss.get("/api/orders?view=quote&sort=c_n&desc=true").json()["items"]] == [ids[1], ids[3], ids[5]]
+    for sort in ("title", "customer", "status", "due_date", "price", "paid", "progress", "c_sumiu"):
+        for view in ("active", "quote", "all"):
+            assert boss.get(f"/api/orders?view={view}&sort={sort}").status_code == 200, sort
+    seen = worker.get(f"/api/orders/{ids[0]}").json()
+    assert [f["name"] for f in seen["fields"]] == ["Cor"] and seen["fields"][0]["value"] == "Branco" and "custom" not in seen
+    from openpyxl import load_workbook
+    assert load_workbook(io.BytesIO(boss.get("/api/export").content))["Pedidos"]["L2"].value == "Branco"
+
+
+def test_workspace_refuses_what_does_not_make_sense(boss):
+    for body in ({"columns": [COLUMNS[0], COLUMNS[0]]}, {"columns": [{**COLUMNS[2], "workshop": True}]}, {"columns": [{**COLUMNS[0], "key": "price"}]}, {"home": {"blocks": ["nada"]}}):
+        assert boss.put("/api/workspace", json=body).status_code == 422, body
+
+
+def test_memo_reaches_the_workshop_and_tells_who_read(boss, worker, other, make):
+    id = make.order()
+    customer = boss.get(f"/api/orders/{id}").json()["customer"]["id"]
+    one = boss.post("/api/memos", json={"order_id": id, "text": "Não furar a porta"}).json()["id"]
+    boss.post("/api/memos", json={"customer_id": customer, "text": "Etiquetar tudo"})
+    boss.post("/api/memos", json={"text": "Amanhã chega chapa às 8h"})
+    assert [(m["about"], m["text"]) for m in worker.get("/api/queue").json()["items"][0]["memos"]] == [("order", "Não furar a porta"), ("customer", "Etiquetar tudo")]
+    assert [m["text"] for m in worker.get("/api/memos").json()] == ["Amanhã chega chapa às 8h"]
+    worker.post(f"/api/memos/{one}/seen")
+    worker.post(f"/api/memos/{one}/seen")
+    other.post(f"/api/memos/{one}/seen")
+    assert [s["name"] for s in boss.get(f"/api/orders/{id}").json()["memos"][0]["seen"]] == ["Joca", "Nina"]
+    assert boss.put(f"/api/memos/{one}", json={"text": "Pode furar"}).json()["seen"] == []
+    boss.post(f"/api/memos/{one}/remove")
+    assert len(worker.get(f"/api/orders/{id}").json()["memos"]) == 1
+    boss.post(f"/api/memos/{one}/remove?removed=false")
+    assert len(boss.get("/api/memos").json()) == 3
+    shelf(boss, "trash", ("order", id))
+    assert len(boss.get("/api/memos").json()) == 2
+
+
+def test_only_the_office_writes_memos(boss, worker, make):
+    id = make.order()
+    memo = boss.post("/api/memos", json={"order_id": id, "text": "x"}).json()["id"]
+    assert worker.post("/api/memos", json={"text": "x"}).status_code == 403
+    assert worker.put(f"/api/memos/{memo}", json={"text": "x"}).status_code == 403
+    assert worker.post(f"/api/memos/{memo}/remove").status_code == 403
+    hidden = boss.post("/api/memos", json={"order_id": make.order(approve=False), "text": "x"}).json()["id"]
+    assert worker.post(f"/api/memos/{hidden}/seen").status_code == 404
+    assert boss.post("/api/memos", json={"order_id": id, "customer_id": 1, "text": "x"}).status_code == 422
+
+
+def test_dropping_on_a_new_stage_adds_it_to_the_order(boss, make):
+    id = make.order(stages=("Corte", "Entrega"))
+    stages = boss.get("/api/settings").json()["stages"]
+    new = boss.put("/api/stages", json=[*stages[:3], {"name": "Pintura", "hours_per_day": 6}, stages[3]]).json()[3]
+    after = boss.post(f"/api/orders/{id}/move", json={"stage_id": new["id"]}).json()
+    assert [s["name"] for s in after["stages"]] == ["Corte", "Pintura", "Entrega"] and after["current"]["name"] == "Pintura"
+    after = boss.post(f"/api/orders/{id}/undo").json()
+    assert [s["name"] for s in after["stages"]] == ["Corte", "Entrega"] and after["current"]["name"] == "Corte"

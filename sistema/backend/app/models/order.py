@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, deferred, mapped_column, relationship
 from app.database import Base
 from app.models.customer import Customer
 from app.models.material import Material
+from app.models.memo import Memo
 from app.models.settings import Stage
 from app.models.shelf import Shelvable
 from app.models.user import User
@@ -39,6 +40,7 @@ class Order(Shelvable, Base):
     customer_material_arrived: Mapped[bool] = mapped_column(server_default="false")
     checklist: Mapped[list] = mapped_column(JSONB, server_default="[]")  # [{"text": "...", "done": false}]
     pricing: Mapped[dict] = mapped_column(JSONB, server_default="{}")  # como o preço foi montado
+    custom: Mapped[dict] = mapped_column(JSONB, server_default="{}")  # as colunas que a gestão criou: {"c_abc": "valor"}
     share_token: Mapped[str | None] = mapped_column(String(32), unique=True)
     snapshot: Mapped[dict | None] = mapped_column(JSONB)  # como estava antes do último passo, para o Desfazer
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -52,6 +54,7 @@ class Order(Shelvable, Base):
     files: Mapped[list["OrderFile"]] = relationship(order_by="OrderFile.id", cascade="all, delete-orphan")
     events: Mapped[list["Event"]] = relationship(order_by="Event.id.desc()", cascade="all, delete-orphan")
     issues: Mapped[list["Issue"]] = relationship(order_by="Issue.id.desc()", cascade="all, delete-orphan")
+    memos: Mapped[list[Memo]] = relationship(order_by=Memo.id, cascade="all, delete-orphan")
 
     @property
     def paid(self) -> Decimal:

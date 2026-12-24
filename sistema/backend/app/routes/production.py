@@ -12,7 +12,7 @@ from app.core.security import current_user, manager
 from app.core.snapshot import take_snapshot
 from app.core.stock import return_materials, use_materials
 from app.database import get_db, one_at_a_time
-from app.models import Issue, Material, Order, OrderStatus, Role, Stage, User
+from app.models import Issue, Material, Order, OrderStage, OrderStatus, Role, Stage, User
 from app.routes.orders import editable, get_order, log, sheet
 from app.schemas.base import Id
 from app.schemas.order import ForceInput, IssueInput, MoveInput
@@ -92,12 +92,21 @@ def move(order_id: Id, data: MoveInput, user: User = Depends(manager), db: Sessi
     target = next((n for n, s in enumerate(order.stages) if s.stage_id == data.stage_id), None)
     if data.stage_id is None:
         target = len(order.stages)
-    if target is None:
-        raise HTTPException(409, "Este pedido não passa por esta etapa. Edite o pedido para incluir.")
     was_started = order.started
+    added = None
+    if target is None:  # a etapa é nova para este pedido: entra no caminho dele, na posição que tem na oficina
+        stage = db.get(Stage, data.stage_id)
+        if stage is None or not stage.active:
+            raise HTTPException(409, "Esta etapa não existe mais. Atualize a página.")
+        target = sum((s.stage.position, s.stage_id) < (stage.position, stage.id) for s in order.stages)
+        added = OrderStage(stage_id=stage.id, stage=stage, position=target, hours=0)
     if target > 0 and not was_started:
         _check_can_start(db, order, user, data.force)
     take_snapshot(order, user)
+    if added:
+        order.stages.insert(target, added)
+        for n, s in enumerate(order.stages):
+            s.position = n
     moment = now()
     for n, s in enumerate(order.stages):
         if n < target:
@@ -128,12 +137,12 @@ def undo(order_id: Id, user: User = Depends(current_user), db: Session = Depends
     order.approved_at = datetime.fromisoformat(last["approved_at"]) if last["approved_at"] else None
     order.delivered_at = datetime.fromisoformat(last["delivered_at"]) if last["delivered_at"] else None
     before = {s["id"]: s for s in last["stages"]}
+    order.stages = [s for s in order.stages if s.id in before]  # a etapa que entrou no último passo sai
     for s in order.stages:
-        old = before.get(s.id)
-        if old:
-            s.started_at = datetime.fromisoformat(old["started_at"]) if old["started_at"] else None
-            s.finished_at = datetime.fromisoformat(old["finished_at"]) if old["finished_at"] else None
-            s.user_id = old["user_id"]
+        old = before[s.id]
+        s.started_at = datetime.fromisoformat(old["started_at"]) if old["started_at"] else None
+        s.finished_at = datetime.fromisoformat(old["finished_at"]) if old["finished_at"] else None
+        s.user_id = old["user_id"]
     if was_started and not order.started:
         return_materials(db, order, user)
     if order.started and not was_started:

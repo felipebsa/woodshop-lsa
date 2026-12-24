@@ -3,7 +3,7 @@ from decimal import ROUND_UP, Decimal
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, nulls_last, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.clock import now
@@ -13,10 +13,11 @@ from app.core.present import STATUS_NAMES, order_card, order_sheet
 from app.core.security import current_user, manager
 from app.core.snapshot import take_snapshot
 from app.core.stock import move_stock, serve_started_orders
+from app.core.workspace import clean_value, read_workspace
 from app.database import get_db, one_at_a_time
 from app.models import Customer, Event, Material, MoveReason, Order, OrderFile, OrderMaterial, OrderStage, OrderStatus, Payment, Role, Stage, User
 from app.schemas.base import Id
-from app.schemas.order import BulkInput, Estimate, OrderInput, PaymentInput, StatusInput, TaskToggle
+from app.schemas.order import BulkInput, CellsInput, Estimate, OrderInput, PaymentInput, StatusInput, TaskToggle
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -45,17 +46,52 @@ def sheet(db: Session, order_id: int, user: User) -> dict:
     db.expire_all()
     order = get_order(db, order_id, user)
     item = load_plan(db).by_id.get(order.id) if order.status == OrderStatus.ACTIVE else None
-    return order_sheet(order, item, user.role == Role.MANAGER, read_settings(db).hour_price)
+    return order_sheet(order, item, user.role == Role.MANAGER, read_settings(db).hour_price, read_workspace(db).columns)
 
 
 View = Literal["active", "quote", "delivered", "lost", "archive", "all"]
 Filter = Literal["", "late", "waiting", "ready", "doing", "paused", "done", "outsourced", "unpaid"]
 
 
+STATES = ("paused", "waiting", "ready", "doing", "done")
+
+
+def _sorted(items: list, sort: str, desc: bool) -> list:
+    """Em produção: sem escolha, vale a ordem da fila. Célula vazia fica sempre no fim."""
+    def value(i):
+        o = i.order
+        match sort:
+            case "title": return o.title.lower()
+            case "customer": return o.customer.name.lower()
+            case "due_date": return o.due_date
+            case "price": return o.price
+            case "paid": return o.paid / o.price if o.price else None
+            case "status": return STATES.index(i.state)
+            case "progress": return sum(bool(s.finished_at) for s in o.stages) / max(1, len(o.stages))
+            case _: return o.custom.get(sort)
+    if not sort:
+        return items
+    pairs = [(value(i), i) for i in items]
+    filled = [p for p in pairs if p[0] is not None]
+    # uma coluna que mudou de tipo pode ter misturado número e texto
+    filled.sort(key=lambda p: (isinstance(p[0], str), p[0]), reverse=desc)
+    return [i for _, i in filled] + [i for v, i in pairs if v is None]
+
+
+def _sql_order(db: Session, sort: str, desc: bool) -> list:
+    paid = select(func.coalesce(func.sum(Payment.amount), 0)).where(Payment.order_id == Order.id, Payment.shelf.is_(None)).correlate(Order).scalar_subquery()
+    known = {"title": func.lower(Order.title), "customer": func.lower(Customer.name), "due_date": Order.due_date, "price": Order.price, "paid": paid / func.nullif(Order.price, 0)}
+    if any(c.key == sort for c in read_workspace(db).columns):
+        known[sort] = Order.custom[sort]  # o banco já ordena número como número e texto como texto
+    key = known.get(sort, Order.id)
+    return [nulls_last(key.desc() if desc else key.asc()), Order.id.desc()]
+
+
 @router.get("")
 def list_orders(
     view: View = "active", filter: Filter = "", search: str = Query("", max_length=100), customer_id: Id | None = None, material_id: Id | None = None,
-    page: int = Query(1, ge=1, le=100_000), limit: int = Query(40, ge=1, le=100),
+    sort: str = Query("", pattern=r"^[a-z0-9_]{0,24}$"), desc: bool = False,
+    page: int = Query(1, ge=1, le=100_000), limit: int = Query(40, ge=1, le=200),
     user: User = Depends(manager), db: Session = Depends(get_db),
 ):
     words = search.lower().replace("\0", "").split()
@@ -70,7 +106,8 @@ def list_orders(
             return {
                 "": True, "late": i.risk in ("late", "risk"), "outsourced": o.customer.kind == "company", "unpaid": o.price > o.paid,
             }.get(filter, i.state == filter) and all(w == f"#{o.id}" or w in f"{o.title} {o.customer.name} {o.external_ref}".lower() for w in words)
-        found = [i for i in plan.queue if fits(i)]
+        found = _sorted([i for i in plan.queue if fits(i)], sort, desc)
+        sums = sum((i.order.price for i in found), Decimal(0)), sum((i.order.paid for i in found), Decimal(0))
         total, rows = len(found), [order_card(i.order, i, True) for i in found[(page - 1) * limit:page * limit]]
     else:
         query = select(Order).join(Customer)
@@ -87,10 +124,12 @@ def list_orders(
         for word in words:
             safe = word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
             query = query.where(or_(Order.title.ilike(f"%{safe}%"), Customer.name.ilike(f"%{safe}%"), Order.external_ref.ilike(f"%{safe}%"), *([Order.id == int(word[1:])] if word[1:].isdecimal() and word[0] == "#" and len(word) < 10 else [])))
-        total = db.execute(select(func.count()).select_from(query.subquery())).scalar_one()
-        order_by = Order.delivered_at.desc() if view == "delivered" else Order.id.desc()
-        rows = [order_card(o, plan.by_id.get(o.id), True) for o in db.execute(query.options(*CARD).order_by(order_by).limit(limit).offset((page - 1) * limit)).scalars()]
-    return {"items": rows, "total": total, "pages": max(1, -(-total // limit)), "counts": counts}
+        ids = query.with_only_columns(Order.id).subquery()
+        total, price = db.execute(select(func.count(), func.coalesce(func.sum(Order.price), 0)).join(ids, ids.c.id == Order.id)).one()
+        sums = price, db.execute(select(func.coalesce(func.sum(Payment.amount), 0)).join(ids, ids.c.id == Payment.order_id).where(Payment.shelf.is_(None))).scalar_one()
+        order_by = _sql_order(db, sort, desc) if sort else [Order.delivered_at.desc() if view == "delivered" else Order.id.desc()]
+        rows = [order_card(o, plan.by_id.get(o.id), True) for o in db.execute(query.options(*CARD).order_by(*order_by).limit(limit).offset((page - 1) * limit)).scalars()]
+    return {"items": rows, "total": total, "pages": max(1, -(-total // limit)), "counts": counts, "sums": {"price": float(sums[0]), "paid": float(sums[1])}}
 
 
 def _fill(db: Session, order: Order, data: Estimate | OrderInput) -> None:
@@ -237,6 +276,52 @@ def bulk(data: BulkInput, user: User = Depends(manager), db: Session = Depends(g
     return before
 
 
+@router.post("/cells")
+def edit_cells(data: CellsInput, user: User = Depends(manager), db: Session = Depends(get_db)):
+    """Edição direto na planilha, uma célula ou várias coladas de uma vez. Devolve como estava: enviar de volta desfaz."""
+    one_at_a_time(db)
+    orders = {o.id: o for o in db.execute(select(Order).where(Order.id.in_({c.id for c in data.changes}), Order.shelf.is_(None))).scalars()}
+    columns = {c.key: c for c in read_workspace(db).columns}
+    before = []
+    for change in data.changes:
+        order = orders.get(change.id)
+        if order is None:
+            raise HTTPException(409, "Um dos pedidos foi guardado ou apagado. Atualize a página.")
+        old = {"id": order.id}
+        for field in change.model_fields_set & {"title", "due_date", "price"}:
+            value, was = getattr(change, field), getattr(order, field)
+            if value is None and field != "due_date":
+                raise HTTPException(422, "Este campo não pode ficar vazio.")
+            if value == was:
+                continue
+            old[field] = was
+            setattr(order, field, value)
+            if field == "price":
+                log(db, order, user, f"Mudou o valor de R$ {was} para R$ {value}".replace(".", ","), money=True)
+            elif field == "due_date":
+                log(db, order, user, f"Mudou a entrega para {value:%d/%m/%Y}" if value else "Tirou a data de entrega")
+            else:
+                log(db, order, user, f"Mudou o nome para {value}")
+        custom = dict(order.custom)
+        for key, value in change.custom.items():
+            if key not in columns:
+                raise HTTPException(409, "Esta coluna não existe mais. Atualize a página.")
+            try:
+                value = clean_value(columns[key], value)
+            except ValueError as e:
+                raise HTTPException(422, str(e))
+            if value != custom.get(key):
+                old.setdefault("custom", {})[key] = custom.get(key)
+                custom[key] = value
+                if value is None:
+                    del custom[key]
+        order.custom = custom
+        if len(old) > 1:
+            before.append(old)
+    db.commit()
+    return before
+
+
 @router.post("/{order_id}/status")
 def change_status(order_id: Id, data: StatusInput, user: User = Depends(manager), db: Session = Depends(get_db)):
     one_at_a_time(db)
@@ -269,7 +354,7 @@ def duplicate(order_id: Id, user: User = Depends(manager), db: Session = Depends
         raise HTTPException(409, "O cliente deste pedido está guardado. Restaure o cliente antes.")
     copy = Order(
         customer_id=source.customer_id, title=f"{source.title[:150]} (cópia)", status=OrderStatus.QUOTE, price=source.price, source=source.source, address=source.address,
-        notes=source.notes, customer_material=source.customer_material, pricing=source.pricing, checklist=[{**t, "done": False} for t in source.checklist],
+        notes=source.notes, customer_material=source.customer_material, pricing=source.pricing, custom=source.custom, checklist=[{**t, "done": False} for t in source.checklist],
         stages=[OrderStage(stage_id=s.stage_id, position=s.position, hours=s.hours) for s in source.stages],
         materials=[OrderMaterial(material_id=m.material_id, quantity=m.quantity, unit_price=m.material.price) for m in source.materials if not m.material.shelf],
     )

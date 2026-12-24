@@ -75,6 +75,19 @@ class BulkInput(Input):
     due_date: Day | None = None
 
 
+class CellChange(Input):
+    """Uma linha da planilha: só o que mudou nela."""
+    id: Id
+    title: required(160) | None = None
+    due_date: Day | None = None
+    price: Money | None = None
+    custom: dict[Annotated[str, Field(max_length=24)], str | bool | float | None] = {}
+
+
+class CellsInput(Input):
+    changes: Annotated[list[CellChange], Field(min_length=1, max_length=500)]
+
+
 class StatusInput(Input):
     status: Literal["quote", "active", "delivered", "lost"]
 

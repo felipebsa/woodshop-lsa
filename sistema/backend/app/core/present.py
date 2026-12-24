@@ -1,6 +1,6 @@
 """Como os registros saem da API. Valores em dinheiro só entram na resposta quando quem pede é da gestão."""
 from app.core.planner import Item
-from app.models import Issue, Material, Offcut, Order, OrderStatus, Purchase
+from app.models import Issue, Material, Memo, Offcut, Order, OrderStatus, Purchase
 
 
 def stage_view(s) -> dict:
@@ -8,6 +8,10 @@ def stage_view(s) -> dict:
         "id": s.id, "stage_id": s.stage_id, "name": s.stage.name, "is_delivery": s.stage.is_delivery, "hours": float(s.hours),
         "started_at": s.started_at, "finished_at": s.finished_at, "user": s.user.name if s.user else None, "user_id": s.user_id,
     }
+
+
+def memo_view(m: Memo) -> dict:
+    return {"id": m.id, "text": m.text, "user": m.user.name if m.user else None, "created_at": m.created_at, "seen": m.seen}
 
 
 def next_stage(order: Order):
@@ -25,6 +29,8 @@ def order_card(order: Order, item: Item | None, money: bool) -> dict:
         "customer_material": order.customer_material, "customer_material_arrived": order.customer_material_arrived,
         "colors": [line.material.color for line in order.materials if line.material.category == "sheet"][:3],
         "issues": [{"id": i.id, "text": i.text, "blocks": i.blocks} for i in order.issues if not i.resolved_at],
+        # recados do pedido e os do cliente, que valem para todos os pedidos dele
+        "memos": [memo_view(m) | {"about": about} for about, memos in (("order", order.memos), ("customer", order.customer.memos)) for m in memos if not m.removed_at],
         "created_at": order.created_at, "delivered_at": order.delivered_at, "shelf": order.shelf,
         "state": item.state if item else None,
         "risk": item.risk if item else "",
@@ -33,7 +39,7 @@ def order_card(order: Order, item: Item | None, money: bool) -> dict:
         "missing": [{"material_id": m.material.id, "name": m.material.name, "unit": m.material.unit, "color": m.material.color, "quantity": float(m.quantity), "to_buy": float(m.to_buy), "arrives_on": m.arrives_on} for m in item.missing] if item else [],
     }
     if money:
-        card |= {"price": float(order.price), "paid": float(order.paid)}
+        card |= {"price": float(order.price), "paid": float(order.paid), "custom": order.custom}
     return card
 
 
@@ -44,12 +50,14 @@ def costs(order: Order, hour_price) -> dict:
     return {"material": float(material), "labor": float(labor), "extra": float(extra), "profit": round(float(order.price) - float(material) - float(labor) - float(extra), 2)}
 
 
-def order_sheet(order: Order, item: Item | None, money: bool, hour_price) -> dict:
+def order_sheet(order: Order, item: Item | None, money: bool, hour_price, columns=()) -> dict:
     """A ficha completa."""
     sheet = order_card(order, item, money)
     sheet["customer"] |= {"phone": order.customer.phone, "address": order.customer.address}
     sheet |= {
         "source": order.source, "external_ref": order.external_ref, "address": order.address, "notes": order.notes,
+        # das colunas próprias, a oficina recebe só as que a gestão liberou
+        "fields": [{"key": c.key, "name": c.name, "type": c.type, "value": order.custom.get(c.key)} for c in columns if c.workshop],
         "checklist": order.checklist, "can_undo": bool(order.snapshot),
         "materials": [
             {"material_id": m.material_id, "name": m.material.name, "unit": m.material.unit, "color": m.material.color, "category": m.material.category, "place": m.material.place, "quantity": float(m.quantity), "used": float(m.used)}

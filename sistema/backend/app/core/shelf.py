@@ -64,8 +64,9 @@ def shelve(db: Session, shelf: Shelf, items: Items) -> None:
         orders = []
         if kind == ShelfType.CUSTOMER:
             orders = db.execute(select(Order).where(Order.customer_id == row.id, Order.shelf.is_(None))).scalars().all()
-        if shelf == Shelf.ARCHIVE and any(o.status == OrderStatus.ACTIVE for o in ([row] if kind == ShelfType.ORDER else orders)):
-            raise HTTPException(409, "Tem pedido em produção aqui. Entregue o pedido antes de arquivar.")
+        # um pedido em produção pode ir para o arquivo, porque quem escolheu foi ele; por tabela, junto com o cliente, não
+        if shelf == Shelf.ARCHIVE and any(o.status == OrderStatus.ACTIVE for o in orders):
+            raise HTTPException(409, f"{row.name} tem pedido em produção. Entregue ou arquive o pedido antes.")
         if kind == ShelfType.MATERIAL:
             needed = db.execute(
                 select(func.count(Order.id.distinct())).join(OrderMaterial)

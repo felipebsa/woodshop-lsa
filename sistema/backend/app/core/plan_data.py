@@ -4,10 +4,11 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from app.core.clock import today
 from app.core.planner import Plan, build_plan
 from app.core.preferences import read_settings
-from app.models import Material, Order, OrderMaterial, OrderStage, OrderStatus, Purchase, Stage
+from app.models import Customer, Material, Memo, Order, OrderMaterial, OrderStage, OrderStatus, Purchase, Stage
 
 CARD = (
-    joinedload(Order.customer),
+    joinedload(Order.customer).selectinload(Customer.memos).joinedload(Memo.user),
+    selectinload(Order.memos).joinedload(Memo.user),
     selectinload(Order.stages).joinedload(OrderStage.stage),
     selectinload(Order.stages).joinedload(OrderStage.user),
     selectinload(Order.materials).joinedload(OrderMaterial.material),
