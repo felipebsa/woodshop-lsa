@@ -8,6 +8,20 @@ Feito com Astro e Tailwind CSS. A animação da chapa foi renderizada no Blender
 
 **Demonstração:** [site](https://felipebsa.com.br/clientes/lsa/) e [sistema](https://felipebsa.com.br/clientes/lsa-sistema/), na cópia que fica no [felipebsa-site](https://github.com/felipebsa/felipebsa-site). Ela pode estar atrás deste código.
 
+## Telas
+
+Os clientes e valores do sistema são inventados.
+
+![Abertura do site com a chapa de madeira](.github/assets/screenshots/site.jpg)
+
+| Borda, na animação da rolagem | Entrega, na animação da rolagem |
+|---|---|
+| ![Borda, na animação da rolagem](.github/assets/screenshots/edge.png) | ![Entrega, na animação da rolagem](.github/assets/screenshots/delivery.png) |
+
+| Sistema: entregas e valores a receber | Sistema: quadro de produção |
+|---|---|
+| ![Sistema: entregas e valores a receber](.github/assets/screenshots/today.png) | ![Sistema: quadro de produção](.github/assets/screenshots/production.png) |
+
 ## Rodar no computador
 
 Precisa do Node.js 22 ou mais novo.

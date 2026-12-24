@@ -8,6 +8,20 @@ Built with Astro and Tailwind CSS. The board animation was rendered in Blender a
 
 **Demo:** [website](https://felipebsa.com.br/clientes/lsa/) and [system](https://felipebsa.com.br/clientes/lsa-sistema/), in the copy that lives in [felipebsa-site](https://github.com/felipebsa/felipebsa-site). It may be behind this code.
 
+## Screenshots
+
+The interface is in Portuguese, and the customers and values in the system are made up.
+
+![Website opening with the wooden board](.github/assets/screenshots/site.jpg)
+
+| Edge banding, in the scroll animation | Delivery, in the scroll animation |
+|---|---|
+| ![Edge banding, in the scroll animation](.github/assets/screenshots/edge.png) | ![Delivery, in the scroll animation](.github/assets/screenshots/delivery.png) |
+
+| System: deliveries and payments | System: production board |
+|---|---|
+| ![System: deliveries and payments](.github/assets/screenshots/today.png) | ![System: production board](.github/assets/screenshots/production.png) |
+
 ## Run it on your computer
 
 You need Node.js 22 or newer.
