@@ -6,7 +6,7 @@ Website and management system demo for LSA, a custom furniture shop. A quote req
 
 Built with Astro and Tailwind CSS. The board animation was rendered in Blender and plays frame by frame as you scroll.
 
-**Demo:** [website](https://felipebsa.com.br/clientes/lsa/) and [system](https://felipebsa.com.br/clientes/lsa-sistema/), in the copy that lives in [felipebsa-site](https://github.com/felipebsa/felipebsa-site). It may be behind this code.
+**Demo:** [website](https://woodshop.felipebsa.com.br) and [system](https://woodshop.felipebsa.com.br/sistema).
 
 ## Screenshots
 

@@ -6,7 +6,7 @@ Site e demonstração de sistema de gestão para a LSA, marcenaria de móveis so
 
 Feito com Astro e Tailwind CSS. A animação da chapa foi renderizada no Blender e é tocada quadro a quadro pela rolagem.
 
-**Demonstração:** [site](https://felipebsa.com.br/clientes/lsa/) e [sistema](https://felipebsa.com.br/clientes/lsa-sistema/), na cópia que fica no [felipebsa-site](https://github.com/felipebsa/felipebsa-site). Ela pode estar atrás deste código.
+**Demonstração:** [site](https://woodshop.felipebsa.com.br) e [sistema](https://woodshop.felipebsa.com.br/sistema).
 
 ## Telas
 
