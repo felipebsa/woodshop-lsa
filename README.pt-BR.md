@@ -6,7 +6,7 @@ Site e demonstração de sistema de gestão para a LSA, marcenaria de móveis so
 
 Feito com Astro e Tailwind CSS. A animação da chapa foi renderizada no Blender e é tocada quadro a quadro pela rolagem.
 
-**Demonstração:** [site](https://woodshop.felipebsa.com.br) e [sistema](https://woodshop.felipebsa.com.br/sistema).
+**Demonstração:** [site](https://woodshop.felipebsa.com.br) e [sistema](https://felipebsa.com.br/demo/lsa/).
 
 ## Telas
 
@@ -41,7 +41,7 @@ npm run build    # gera o site em dist/
 
 ## Sobre o sistema
 
-É uma demonstração. Clientes e valores são inventados, tudo fica guardado no navegador e não há login. Para uso de verdade faltam backend, banco de dados e senha.
+O sistema completo, com login e banco de dados, está na pasta [`sistema`](sistema/README.pt-BR.md). A demonstração do sistema, no link acima, usa as telas dele com clientes e valores inventados, e o que você mudar fica só no seu navegador.
 
 As fotos são do Instagram da marcenaria.
 

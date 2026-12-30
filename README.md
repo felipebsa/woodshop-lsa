@@ -6,7 +6,7 @@ Website and management system demo for LSA, a custom furniture shop. A quote req
 
 Built with Astro and Tailwind CSS. The board animation was rendered in Blender and plays frame by frame as you scroll.
 
-**Demo:** [website](https://woodshop.felipebsa.com.br) and [system](https://woodshop.felipebsa.com.br/sistema).
+**Demo:** [website](https://woodshop.felipebsa.com.br) and [system](https://felipebsa.com.br/demo/lsa/).
 
 ## Screenshots
 
@@ -41,7 +41,7 @@ npm run build    # builds the site into dist/
 
 ## About the system
 
-It is a demo. Customers and values are made up, everything is stored in the browser and there is no login. Real use needs a backend, a database and passwords.
+The full system, with login and database, is in [`sistema`](sistema/README.md). The system demo linked above runs its screens with made-up customers and values, and what you change stays in your browser.
 
 The photos come from the shop's Instagram.
 
