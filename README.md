@@ -6,7 +6,21 @@ Website and management system demo for LSA, a custom furniture shop. A quote req
 
 Built with Astro and Tailwind CSS. The board animation was rendered in Blender and plays frame by frame as you scroll.
 
-**Demo:** [website](https://felipebsa.com.br/clientes/lsa/) and [system](https://felipebsa.com.br/clientes/lsa-sistema/), in the copy that lives in [felipebsa-site](https://github.com/felipebsa/felipebsa-site). It may be behind this code.
+**Demo:** [website](https://woodshop.felipebsa.com.br) and [system](https://woodshop.felipebsa.com.br/sistema).
+
+## Screenshots
+
+The interface is in Portuguese, and the customers and values in the system are made up.
+
+![Website opening with the wooden board](.github/assets/screenshots/site.jpg)
+
+| Edge banding, in the scroll animation | Delivery, in the scroll animation |
+|---|---|
+| ![Edge banding, in the scroll animation](.github/assets/screenshots/edge.png) | ![Delivery, in the scroll animation](.github/assets/screenshots/delivery.png) |
+
+| System: deliveries and payments | System: production board |
+|---|---|
+| ![System: deliveries and payments](.github/assets/screenshots/today.png) | ![System: production board](.github/assets/screenshots/production.png) |
 
 ## Run it on your computer
 
@@ -27,7 +41,7 @@ npm run build    # builds the site into dist/
 
 ## About the system
 
-The full system, with login and database, is in [`sistema`](sistema/README.md). The `sistema` page of the website is the older demo. Customers and values are made up, everything is stored in the browser and there is no login.
+It is a demo. Customers and values are made up, everything is stored in the browser and there is no login. Real use needs a backend, a database and passwords.
 
 The photos come from the shop's Instagram.
 

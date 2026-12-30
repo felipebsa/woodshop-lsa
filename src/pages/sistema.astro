@@ -44,7 +44,7 @@ const itens = [
   .app > header { background: var(--color-anil); color: var(--color-gelo); padding: 1.5rem 1rem; display: flex; flex-direction: column; gap: 2rem; position: sticky; top: 0; height: 100svh; }
   .marca { font: 600 1.9rem/1 var(--font-lsa); padding-inline: 0.75rem; letter-spacing: -0.02em; }
   .marca span { display: block; font: 400 0.9rem/1 var(--font-lsa-texto); margin-top: 0.6rem; color: #c3cbe6; text-decoration: underline; letter-spacing: 0; }
-  .marca img { background: #fff; padding: 0.5rem 0.7rem; border-radius: 6px; width: 7.6rem; height: auto; }
+  .marca img { width: 7.6rem; height: auto; }
   .app nav { display: grid; gap: 0.25rem; }
   .app nav a { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.75rem; border-radius: 6px; font-weight: 500; }
   .app nav a:hover { background: #2b3d80; }
@@ -96,7 +96,7 @@ const itens = [
   #confirma { margin: auto; width: min(26rem, calc(100vw - 2rem)); padding: 1.6rem; border: 1px solid var(--linha); border-radius: 12px; background: var(--fundo); color: var(--texto); box-shadow: 0 24px 70px rgb(5 8 20 / 0.4); } #confirma::backdrop { background: rgb(8 12 28 / 0.55); }
   #confirma h2 { font: 600 1.35rem/1.2 var(--font-lsa); } #confirma p { margin-top: 0.6rem; color: var(--fraco); } #confirma div { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.5rem; }
   @media (max-width: 860px) {
-    .app { display: block; } .app > header { position: static; height: auto; flex-direction: row; justify-content: space-between; align-items: center; padding: 0.9rem 1rem; } .marca { padding: 0; } .marca img { width: 5.6rem; padding: 0.35rem 0.5rem; } .marca span { display: none; } .base { margin: 0; padding: 0; grid-auto-flow: column; gap: 0.25rem; } .base button { min-width: 2.75rem; min-height: 2.75rem; justify-content: center; } .base button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .base p { display: none; }
+    .app { display: block; } .app > header { position: static; height: auto; flex-direction: row; justify-content: space-between; align-items: center; padding: 0.9rem 1rem; } .marca { padding: 0; } .marca img { width: 5.6rem; } .marca span { display: none; } .base { margin: 0; padding: 0; grid-auto-flow: column; gap: 0.25rem; } .base button { min-width: 2.75rem; min-height: 2.75rem; justify-content: center; } .base button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .base p { display: none; }
     .app nav { position: fixed; inset: auto 0 0; background: var(--color-anil); border-top: 1px solid transparent; grid-template-columns: repeat(4, 1fr); padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom)); z-index: 10; } .app nav a { flex-direction: column; gap: 0.2rem; font-size: 0.85rem; padding: 0.45rem 0; }
     #tela { padding: 1.5rem 1rem 7rem; } .duas { grid-template-columns: minmax(0, 1fr); gap: 2rem; } .quadro { grid-auto-columns: 72vw; scroll-snap-type: x mandatory; margin-inline: -1rem; padding-inline: 1rem; scroll-padding: 1rem; } .quadro section { scroll-snap-align: start; } .total { position: static; } #aviso { bottom: 5.5rem; } #aviso:not(.on) { visibility: hidden; } .opc, .passo em { display: none; } .app td.num, .app th.num { padding-right: 1rem; } #lado { z-index: 25; } [data-tema='escuro'] .app nav { background: #141c37; border-color: var(--linha); } [data-tema='escuro'] .app > header { border-right: 0; border-bottom: 1px solid var(--linha); }
   }
