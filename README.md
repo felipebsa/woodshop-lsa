@@ -6,6 +6,8 @@ Website and production system for LSA, a custom furniture shop that also cuts an
 
 The [system](sistema/README.md) is built with FastAPI, PostgreSQL and React. The website is built with Astro and Tailwind CSS, and its board animation was rendered in Blender and plays frame by frame as you scroll.
 
+**Status:** the full system works and runs with Docker. The online demo shows its screens with made-up data, and quote requests from the website do not reach the system yet.
+
 **Demo:** [website](https://woodshop.felipebsa.com.br) and [system](https://felipebsa.com.br/demo/lsa/).
 
 ## Screenshots

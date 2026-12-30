@@ -6,6 +6,8 @@ Site e sistema de produção para a LSA, marcenaria de móveis sob medida que ta
 
 O [sistema](sistema/README.pt-BR.md) é feito com FastAPI, PostgreSQL e React. O site é feito com Astro e Tailwind CSS, e a animação da chapa foi renderizada no Blender e é tocada quadro a quadro pela rolagem.
 
+**Status:** o sistema completo funciona e roda com Docker. A demo online mostra as telas com dados inventados, e o orçamento pedido no site ainda não chega ao sistema.
+
 **Demonstração:** [site](https://woodshop.felipebsa.com.br) e [sistema](https://felipebsa.com.br/demo/lsa/).
 
 ## Telas
