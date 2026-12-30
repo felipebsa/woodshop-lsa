@@ -2,9 +2,9 @@
 
 [English](README.md)
 
-Site e demonstração de sistema de gestão para a LSA, marcenaria de móveis sob medida. O orçamento pedido no site abre o WhatsApp com o texto pronto e também aparece no sistema.
+Site e sistema de produção para a LSA, marcenaria de móveis sob medida que também corta e cola fita em chapas para outras empresas. No site, o pedido de orçamento abre o WhatsApp com o texto pronto. No sistema, a gestão organiza pedidos, materiais, prazos e dinheiro, e a oficina vê no celular o que fazer agora.
 
-Feito com Astro e Tailwind CSS. A animação da chapa foi renderizada no Blender e é tocada quadro a quadro pela rolagem.
+O [sistema](sistema/README.pt-BR.md) é feito com FastAPI, PostgreSQL e React. O site é feito com Astro e Tailwind CSS, e a animação da chapa foi renderizada no Blender e é tocada quadro a quadro pela rolagem.
 
 **Demonstração:** [site](https://woodshop.felipebsa.com.br) e [sistema](https://felipebsa.com.br/demo/lsa/).
 
@@ -37,11 +37,11 @@ npm run build    # gera o site em dist/
 | Página | Conteúdo |
 |--------|----------|
 | `index` | Site: a chapa desce, passa por corte, borda e entrega e abre uma cozinha pronta, avaliações, serviços, fotos e pedido de orçamento |
-| `sistema` | Entregas, quadro de produção, calculadora de orçamento e materiais |
+| `sistema` | Demonstração antiga, que roda só no navegador: entregas, quadro de produção, calculadora de orçamento e materiais |
 
 ## Sobre o sistema
 
-O sistema completo, com login e banco de dados, está na pasta [`sistema`](sistema/README.pt-BR.md). A demonstração do sistema, no link acima, usa as telas dele com clientes e valores inventados, e o que você mudar fica só no seu navegador.
+O sistema completo, com login e banco de dados, está na pasta [`sistema`](sistema/README.pt-BR.md). A demonstração do sistema, no link acima, usa as telas dele com clientes e valores inventados, e o que você mudar fica só no seu navegador. O orçamento pedido no site ainda não chega ao sistema completo.
 
 As fotos são do Instagram da marcenaria.
 

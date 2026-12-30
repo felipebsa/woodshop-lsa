@@ -2,9 +2,9 @@
 
 [Português](README.pt-BR.md)
 
-Website and management system demo for LSA, a custom furniture shop. A quote requested on the site opens WhatsApp with the message ready, and also shows up in the system.
+Website and production system for LSA, a custom furniture shop that also cuts and edges boards for other companies. On the website, a quote request opens WhatsApp with the message ready. In the system, the office organizes orders, materials, deadlines and money, and the workshop sees on a phone what to do now.
 
-Built with Astro and Tailwind CSS. The board animation was rendered in Blender and plays frame by frame as you scroll.
+The [system](sistema/README.md) is built with FastAPI, PostgreSQL and React. The website is built with Astro and Tailwind CSS, and its board animation was rendered in Blender and plays frame by frame as you scroll.
 
 **Demo:** [website](https://woodshop.felipebsa.com.br) and [system](https://felipebsa.com.br/demo/lsa/).
 
@@ -37,11 +37,11 @@ npm run build    # builds the site into dist/
 | Page | Content |
 |------|---------|
 | `index` | Website: a board goes through cutting, edging and delivery and opens a finished kitchen, reviews, services, photos and quote form |
-| `sistema` | Deliveries, production board, quote calculator and materials |
+| `sistema` | Older demo that runs only in the browser: deliveries, production board, quote calculator and materials |
 
 ## About the system
 
-The full system, with login and database, is in [`sistema`](sistema/README.md). The system demo linked above runs its screens with made-up customers and values, and what you change stays in your browser.
+The full system, with login and database, is in [`sistema`](sistema/README.md). The system demo linked above runs its screens with made-up customers and values, and what you change stays in your browser. Quote requests from the website do not reach the full system yet.
 
 The photos come from the shop's Instagram.
 
