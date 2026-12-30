@@ -20,7 +20,7 @@ The interface is in Portuguese, and the customers and values in the system are m
 
 | System: deliveries and payments | System: production board |
 |---|---|
-| ![System: deliveries and payments](.github/assets/screenshots/today.png) | ![System: production board](.github/assets/screenshots/production.png) |
+| ![System: deliveries and payments](sistema/docs/inicio.webp) | ![System: production board](sistema/docs/producao.webp) |
 
 ## Run it on your computer
 

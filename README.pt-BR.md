@@ -20,7 +20,7 @@ Os clientes e valores do sistema são inventados.
 
 | Sistema: entregas e valores a receber | Sistema: quadro de produção |
 |---|---|
-| ![Sistema: entregas e valores a receber](.github/assets/screenshots/today.png) | ![Sistema: quadro de produção](.github/assets/screenshots/production.png) |
+| ![Sistema: entregas e valores a receber](sistema/docs/inicio.webp) | ![Sistema: quadro de produção](sistema/docs/producao.webp) |
 
 ## Rodar no computador
 
